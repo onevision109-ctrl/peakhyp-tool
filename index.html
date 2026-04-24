@@ -1,0 +1,3138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEAKHYP – Rechnungs- & Belegmanagement</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --bg-soft: #ffffff;
+    --bg-card: #ffffff;
+    --bg-hover: #f1f3f7;
+    --bg-active: #eef0f5;
+    --border: #e6e8ed;
+    --border-soft: #eef0f4;
+    --text: #1a1d24;
+    --text-dim: #636878;
+    --text-mute: #9aa0ad;
+    --accent: #1a1d24;
+    --accent-soft: #f1f3f7;
+    --brand: #d4af37;
+    --brand-dark: #b89422;
+    --success: #16a34a;
+    --success-soft: #dcfce7;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --warning: #ea580c;
+    --warning-soft: #ffedd5;
+    --info: #2563eb;
+    --info-soft: #dbeafe;
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+    --shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+    --shadow-md: 0 4px 6px -1px rgba(16, 24, 40, 0.06), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
+    --shadow-lg: 0 10px 15px -3px rgba(16, 24, 40, 0.08), 0 4px 6px -4px rgba(16, 24, 40, 0.04);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --radius-lg: 14px;
+  }
+
+  /* Dark mode */
+  body.dark {
+    --bg: #0f1115;
+    --bg-soft: #161922;
+    --bg-card: #1c2030;
+    --bg-hover: #232838;
+    --bg-active: #2a3047;
+    --border: #2a2f42;
+    --border-soft: #232838;
+    --text: #e8eaf2;
+    --text-dim: #9095a8;
+    --text-mute: #6a6f82;
+    --accent: #e8eaf2;
+    --accent-soft: #232838;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* === TOP BAR === */
+  .topbar {
+    grid-column: 1 / -1;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-search {
+    flex: 1;
+    max-width: 480px;
+    position: relative;
+  }
+  .topbar-search input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px 8px 36px;
+    font-size: 13px;
+    color: var(--text);
+    font-family: inherit;
+  }
+  .topbar-search input:focus {
+    outline: none;
+    border-color: var(--text-dim);
+    background: var(--bg-soft);
+  }
+  .topbar-search::before {
+    content: '🔍';
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    opacity: 0.5;
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .topbar-icon-btn {
+    background: transparent;
+    border: none;
+    width: 36px; height: 36px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim);
+    font-size: 16px;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .topbar-icon-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .topbar-divider { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+  .user-chip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .user-chip:hover { background: var(--bg-hover); }
+  .user-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .user-name { font-size: 13px; font-weight: 500; }
+
+  /* === LAYOUT === */
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+  }
+  .sidebar {
+    background: var(--bg-soft);
+    border-right: 1px solid var(--border);
+    padding: 20px 12px;
+    position: sticky;
+    top: 61px;
+    height: calc(100vh - 61px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* === BRAND === */
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 8px 16px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .brand-logo {
+    width: 36px; height: 36px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: #fff; font-size: 16px;
+    box-shadow: var(--shadow);
+  }
+  .brand-text { display: flex; flex-direction: column; }
+  .brand-name { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+  .brand-sub { font-size: 10px; color: var(--text-mute); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* === NAV === */
+  .nav { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; }
+  .nav-section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-mute);
+    padding: 12px 12px 6px;
+    font-weight: 600;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.15s;
+    border: none;
+    background: none;
+    text-align: left;
+    width: 100%;
+    font-family: inherit;
+  }
+  .nav-item:hover { background: var(--bg-hover); color: var(--text); }
+  .nav-item.active {
+    background: var(--accent-soft);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .nav-item .nav-icon-emoji { font-size: 16px; width: 20px; display: flex; justify-content: center; }
+  .nav-item .nav-arrow { margin-left: auto; opacity: 0.4; font-size: 11px; }
+
+  /* === MAIN === */
+  .main {
+    padding: 28px 32px 60px;
+    overflow-x: auto;
+    background: var(--bg);
+  }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .page-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .page-sub { color: var(--text-dim); font-size: 13px; margin-top: 2px; }
+
+  /* === CARDS === */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.15s;
+  }
+  .card-hover:hover { box-shadow: var(--shadow-md); cursor: pointer; }
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title-icon { font-size: 16px; }
+
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+  /* === STATS === */
+  .stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.15s;
+  }
+  .stat:hover { box-shadow: var(--shadow); }
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stat-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    background: var(--accent-soft);
+  }
+  .stat-icon.success { background: var(--success-soft); color: var(--success); }
+  .stat-icon.danger { background: var(--danger-soft); color: var(--danger); }
+  .stat-icon.warning { background: var(--warning-soft); color: var(--warning); }
+  .stat-icon.info { background: var(--info-soft); color: var(--info); }
+  .stat-value {
+    font-size: 26px;
+    font-weight: 700;
+    margin-top: 10px;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .stat-meta { font-size: 12px; color: var(--text-mute); margin-top: 4px; }
+
+  /* === BUTTONS === */
+  .btn {
+    background: var(--text);
+    color: var(--bg-soft);
+    border: 1px solid var(--text);
+    padding: 9px 16px;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: inherit;
+    line-height: 1.2;
+  }
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn-secondary {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--bg-hover); transform: none; box-shadow: none; }
+  .btn-brand {
+    background: var(--brand);
+    color: #fff;
+    border-color: var(--brand);
+  }
+  .btn-brand:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+  .btn-danger {
+    background: var(--danger);
+    color: white;
+    border-color: var(--danger);
+  }
+  .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 5px; }
+  .btn-icon { padding: 7px 9px; }
+
+  /* === INPUTS === */
+  .input, .select, .textarea {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    width: 100%;
+    font-family: inherit;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .input:focus, .select:focus, .textarea:focus {
+    outline: none;
+    border-color: var(--text-dim);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .form-row { margin-bottom: 14px; }
+
+  /* === TABLE === */
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 13.5px;
+  }
+  th {
+    color: var(--text-mute);
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr { transition: background 0.1s; }
+  tbody tr:hover { background: var(--bg-hover); }
+
+  /* === BADGES === */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 100px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .badge-paid { background: var(--success-soft); color: var(--success); }
+  .badge-open { background: var(--warning-soft); color: var(--warning); }
+  .badge-overdue { background: var(--danger-soft); color: var(--danger); }
+  .badge-quote { background: var(--info-soft); color: var(--info); }
+
+  /* === MODAL === */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(15, 17, 21, 0.4);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+  }
+  .modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    letter-spacing: -0.01em;
+  }
+
+  /* === TOGGLE === */
+  .toggle-group {
+    display: flex;
+    gap: 0;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    border: 1px solid var(--border);
+  }
+  .toggle-btn {
+    flex: 1;
+    padding: 8px 12px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .toggle-btn.active {
+    background: var(--bg-soft);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .position-row {
+    display: grid;
+    grid-template-columns: 3fr 1fr 1.5fr 1.5fr 40px;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-mute); }
+  .empty-state-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state-title { font-size: 15px; margin-bottom: 6px; color: var(--text); font-weight: 600; }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--bg);
+  }
+  .upload-zone:hover { border-color: var(--text-dim); background: var(--bg-hover); }
+  .upload-zone.processing { border-color: var(--info); }
+
+  .progress { width: 100%; height: 4px; background: var(--bg); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+  .progress-bar { height: 100%; background: var(--brand); transition: width 0.2s; }
+
+  .totals {
+    background: var(--bg);
+    padding: 16px 18px;
+    border-radius: var(--radius-sm);
+    margin-top: 12px;
+    border: 1px solid var(--border-soft);
+  }
+  .totals-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+  .totals-row.total {
+    font-size: 16px;
+    font-weight: 700;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    margin-top: 6px;
+  }
+
+  .filter-bar { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+  .text-success { color: var(--success); }
+  .text-danger { color: var(--danger); }
+  .text-dim { color: var(--text-dim); }
+  .text-right { text-align: right; }
+  .text-center { text-align: center; }
+  .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; }
+  .flex { display: flex; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .gap-2 { gap: 8px; } .gap-3 { gap: 12px; }
+
+  .alert {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 16px;
+    font-size: 13px;
+    border: 1px solid;
+  }
+  .alert-info {
+    background: var(--info-soft);
+    border-color: rgba(37, 99, 235, 0.2);
+    color: var(--info);
+  }
+  .alert-warning {
+    background: var(--warning-soft);
+    border-color: rgba(234, 88, 12, 0.2);
+    color: var(--warning);
+  }
+
+  .legal-notice {
+    font-size: 12px;
+    color: var(--text-mute);
+    margin-top: 24px;
+    padding: 14px 16px;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--brand);
+    line-height: 1.55;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-mute); }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .main { padding: 20px 16px; }
+    .topbar { padding: 10px 16px; }
+    .topbar-search { display: none; }
+    .user-name { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN OVERLAY -->
+<div id="login-overlay" style="position: fixed; inset: 0; background: linear-gradient(135deg, #f7f8fa 0%, #eef0f5 100%); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px;">
+  <div style="max-width: 420px; width: 100%; background: white; border: 1px solid #e6e8ed; border-radius: 16px; padding: 40px; box-shadow: 0 20px 60px rgba(16,24,40,0.10);">
+    <div style="text-align: center; margin-bottom: 32px;">
+      <div style="width: 60px; height: 60px; border-radius: 16px; background: linear-gradient(135deg, #d4af37 0%, #b89422 100%); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; color: white; box-shadow: 0 8px 24px rgba(212,175,55,0.3);">P</div>
+      <div style="font-size: 24px; font-weight: 700; color: #1a1d24; letter-spacing: -0.02em;">PEAKHYP</div>
+      <div style="font-size: 13px; color: #9aa0ad; margin-top: 4px;">Business Hub</div>
+    </div>
+
+    <div id="login-tabs" style="display: flex; gap: 0; background: #f7f8fa; border-radius: 8px; padding: 3px; border: 1px solid #e6e8ed; margin-bottom: 24px;">
+      <button class="toggle-btn active" id="tab-login" onclick="switchLoginTab('login')" style="flex: 1; padding: 9px 12px; border: none; background: white; color: #1a1d24; cursor: pointer; border-radius: 5px; font-size: 13px; font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,0.04); font-family: inherit;">Anmelden</button>
+      <button class="toggle-btn" id="tab-signup" onclick="switchLoginTab('signup')" style="flex: 1; padding: 9px 12px; border: none; background: none; color: #636878; cursor: pointer; border-radius: 5px; font-size: 13px; font-weight: 600; font-family: inherit;">Registrieren</button>
+    </div>
+
+    <form id="login-form" onsubmit="event.preventDefault(); handleLogin();">
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 12px; color: #636878; margin-bottom: 6px; font-weight: 500;">E-Mail</label>
+        <input id="login-email" type="email" required style="background: #f7f8fa; border: 1px solid #e6e8ed; color: #1a1d24; padding: 11px 14px; border-radius: 8px; font-size: 14px; width: 100%; font-family: inherit;">
+      </div>
+      <div style="margin-bottom: 24px;">
+        <label style="display: block; font-size: 12px; color: #636878; margin-bottom: 6px; font-weight: 500;">Passwort</label>
+        <input id="login-password" type="password" required minlength="6" style="background: #f7f8fa; border: 1px solid #e6e8ed; color: #1a1d24; padding: 11px 14px; border-radius: 8px; font-size: 14px; width: 100%; font-family: inherit;">
+        <div id="signup-hint" style="display: none; font-size: 11px; color: #9aa0ad; margin-top: 6px;">Mindestens 6 Zeichen</div>
+      </div>
+      <button type="submit" id="login-submit" style="width: 100%; background: #1a1d24; color: white; border: none; padding: 13px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; font-family: inherit;">Anmelden</button>
+      <div id="login-error" style="color: #dc2626; font-size: 12px; margin-top: 12px; text-align: center; min-height: 16px;"></div>
+    </form>
+
+    <div style="text-align: center; margin-top: 20px;">
+      <button onclick="handleForgotPassword()" style="background: none; border: none; color: #636878; cursor: pointer; font-size: 12px; text-decoration: underline; font-family: inherit;">Passwort vergessen?</button>
+    </div>
+
+    <div style="margin-top: 28px; padding: 14px 16px; background: #f7f8fa; border-radius: 8px; border-left: 3px solid #d4af37; font-size: 12px; color: #636878;">
+      🔒 <strong style="color: #1a1d24;">Privat & sicher:</strong> Nur du hast Zugang. Alle Daten verschlüsselt und mit deinem Account geschützt.
+    </div>
+  </div>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay" style="display: none; position: fixed; inset: 0; background: rgba(15,17,21,0.9); z-index: 999; align-items: center; justify-content: center; flex-direction: column; gap: 16px;">
+  <div style="border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; width: 40px; height: 40px; animation: spin 0.8s linear infinite;"></div>
+  <div id="loading-text" style="color: var(--text-dim); font-size: 13px;">Lade Daten...</div>
+</div>
+<style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+
+<!-- SYNC INDICATOR -->
+<div id="sync-indicator" style="display: none; position: fixed; top: 16px; right: 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; z-index: 90; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+  <span id="sync-status">☁️ Synchronisiere...</span>
+</div>
+
+<div class="layout">
+  <header class="topbar">
+    <div class="topbar-search">
+      <input type="text" placeholder="Suchen..." id="global-search">
+    </div>
+    <div class="topbar-actions">
+      <button class="topbar-icon-btn" onclick="toggleDarkMode()" title="Hell/Dunkel">🌓</button>
+      <button class="topbar-icon-btn" id="notif-btn" onclick="showNotifications()" title="Benachrichtigungen" style="position: relative;">🔔<span id="notif-badge" style="display:none; position:absolute; top:2px; right:2px; background:var(--danger); color:white; border-radius:50%; min-width:16px; height:16px; font-size:10px; align-items:center; justify-content:center; font-weight:700; padding:0 4px;"></span></button>
+      <div class="topbar-divider"></div>
+      <div class="user-chip" onclick="handleLogout()">
+        <div class="user-avatar" id="user-avatar">P</div>
+        <span class="user-name" id="user-name">Mein Konto</span>
+      </div>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">P</div>
+      <div class="brand-text">
+        <div class="brand-name">PEAKHYP</div>
+        <div class="brand-sub">Business Hub</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-section-label">Übersicht</div>
+      <button class="nav-item active" data-page="dashboard"><span class="nav-icon-emoji">🏠</span>Startseite</button>
+
+      <div class="nav-section-label">Geschäft</div>
+      <button class="nav-item" data-page="customers"><span class="nav-icon-emoji">👥</span>Kunden</button>
+      <button class="nav-item" data-page="invoices"><span class="nav-icon-emoji">📄</span>Rechnungen</button>
+      <button class="nav-item" data-page="quotes"><span class="nav-icon-emoji">📋</span>Angebote</button>
+      <button class="nav-item" data-page="expenses"><span class="nav-icon-emoji">🧾</span>Belege</button>
+
+      <div class="nav-section-label">Aufträge</div>
+      <button class="nav-item" data-page="jobs"><span class="nav-icon-emoji">🛠️</span>Aufträge</button>
+      <div id="jobs-subnav" style="display: none; padding-left: 8px; margin: 2px 0;"></div>
+
+      <div style="margin-top: auto;">
+        <div class="nav-section-label">Konto</div>
+        <button class="nav-item" data-page="settings"><span class="nav-icon-emoji">⚙️</span>Einstellungen</button>
+        <button class="nav-item" onclick="handleLogout()" style="color: var(--danger);"><span class="nav-icon-emoji">🚪</span>Abmelden</button>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main" id="main-content"></main>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+// ============ SUPABASE & AUTH ============
+let supa = null;
+let currentUser = null;
+let isCloudReady = false;
+
+function initSupabase() {
+  if (typeof window.PEAKHYP_CONFIG === 'undefined') {
+    showLoginError('⚠️ Konfiguration fehlt. Bitte config.js prüfen.');
+    return false;
+  }
+  supa = window.supabase.createClient(window.PEAKHYP_CONFIG.supabaseUrl, window.PEAKHYP_CONFIG.supabaseAnonKey);
+  return true;
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  if (el) el.textContent = msg;
+}
+
+let loginMode = 'login';
+function switchLoginTab(mode) {
+  loginMode = mode;
+  const isLight = !document.body.classList.contains('dark');
+  document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', mode === 'signup');
+  document.getElementById('tab-login').style.background = mode === 'login' ? 'white' : 'transparent';
+  document.getElementById('tab-login').style.color = mode === 'login' ? '#1a1d24' : '#636878';
+  document.getElementById('tab-login').style.boxShadow = mode === 'login' ? '0 1px 2px rgba(16,24,40,0.04)' : 'none';
+  document.getElementById('tab-signup').style.background = mode === 'signup' ? 'white' : 'transparent';
+  document.getElementById('tab-signup').style.color = mode === 'signup' ? '#1a1d24' : '#636878';
+  document.getElementById('tab-signup').style.boxShadow = mode === 'signup' ? '0 1px 2px rgba(16,24,40,0.04)' : 'none';
+  document.getElementById('login-submit').textContent = mode === 'login' ? 'Anmelden' : 'Account erstellen';
+  document.getElementById('signup-hint').style.display = mode === 'signup' ? 'block' : 'none';
+  showLoginError('');
+}
+
+async function handleLogin() {
+  showLoginError('');
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const btn = document.getElementById('login-submit');
+  btn.disabled = true;
+  btn.textContent = '...';
+
+  try {
+    if (loginMode === 'signup') {
+      const { data, error } = await supa.auth.signUp({ email, password });
+      if (error) throw error;
+      if (data.user && !data.session) {
+        showLoginError('✓ Account erstellt! Prüfe deine E-Mails zur Bestätigung.');
+        btn.disabled = false;
+        btn.textContent = 'Anmelden';
+        switchLoginTab('login');
+        return;
+      }
+      currentUser = data.user;
+    } else {
+      const { data, error } = await supa.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      currentUser = data.user;
+    }
+    await onLoginSuccess();
+  } catch (err) {
+    showLoginError('Fehler: ' + (err.message || 'Anmeldung fehlgeschlagen'));
+    btn.disabled = false;
+    btn.textContent = loginMode === 'login' ? 'Anmelden' : 'Account erstellen';
+  }
+}
+
+async function handleForgotPassword() {
+  const email = document.getElementById('login-email').value.trim();
+  if (!email) { showLoginError('Bitte zuerst E-Mail eintragen.'); return; }
+  try {
+    const { error } = await supa.auth.resetPasswordForEmail(email);
+    if (error) throw error;
+    showLoginError('✓ E-Mail zum Zurücksetzen wurde versendet.');
+  } catch (err) {
+    showLoginError('Fehler: ' + err.message);
+  }
+}
+
+async function onLoginSuccess() {
+  document.getElementById('login-overlay').style.display = 'none';
+  showLoading('Lade deine Daten...');
+  await loadAllFromCloud();
+  hideLoading();
+  isCloudReady = true;
+  // Set user display
+  if (currentUser?.email) {
+    const initial = currentUser.email[0].toUpperCase();
+    const avatar = document.getElementById('user-avatar');
+    const nameEl = document.getElementById('user-name');
+    if (avatar) avatar.textContent = initial;
+    if (nameEl) nameEl.textContent = currentUser.email.split('@')[0];
+  }
+  // Restore dark mode preference
+  if (localStorage.getItem('peakhyp_dark_mode') === '1') {
+    document.body.classList.add('dark');
+  }
+  render();
+  setupAutoBackupReminder();
+  updateNotifications();
+}
+
+function toggleDarkMode() {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('peakhyp_dark_mode', document.body.classList.contains('dark') ? '1' : '0');
+}
+
+function updateNotifications() {
+  const overdueInvoices = (cache.invoices || []).filter(i => i.type === 'invoice' && i.status === 'overdue');
+  const openInvoices = (cache.invoices || []).filter(i => i.type === 'invoice' && i.status === 'open');
+  const count = overdueInvoices.length;
+  const badge = document.getElementById('notif-badge');
+  if (badge) {
+    if (count > 0) {
+      badge.textContent = count;
+      badge.style.display = 'inline-flex';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+}
+
+function showNotifications() {
+  const overdueInvoices = (cache.invoices || []).filter(i => i.type === 'invoice' && i.status === 'overdue');
+  const openInvoices = (cache.invoices || []).filter(i => i.type === 'invoice' && i.status === 'open');
+
+  let content = '<div class="modal-title">🔔 Benachrichtigungen</div>';
+
+  if (overdueInvoices.length === 0 && openInvoices.length === 0) {
+    content += '<div class="empty-state"><div class="empty-state-icon">✓</div><div class="empty-state-title">Alles erledigt!</div><p class="text-dim">Keine offenen Aufgaben.</p></div>';
+  } else {
+    if (overdueInvoices.length > 0) {
+      content += `<div class="card-title" style="color: var(--danger);">⚠️ Überfällige Rechnungen (${overdueInvoices.length})</div>`;
+      overdueInvoices.forEach(i => {
+        content += `<div class="card" style="margin-bottom: 8px; cursor: pointer;" onclick="closeModal(); viewInvoice('${i.id}')">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div><strong>${escapeHtml(i.number)}</strong> · ${escapeHtml(i.customerName)}</div>
+            <div style="color: var(--danger); font-weight: 600;">${fmtEUR(i.gross || i.net)}</div>
+          </div>
+          <div class="text-dim" style="font-size: 12px; margin-top: 4px;">Datum: ${fmtDate(i.date)}</div>
+        </div>`;
+      });
+    }
+    if (openInvoices.length > 0) {
+      content += `<div class="card-title" style="margin-top: 16px; color: var(--warning);">📌 Offene Rechnungen (${openInvoices.length})</div>`;
+      openInvoices.slice(0, 5).forEach(i => {
+        content += `<div class="card" style="margin-bottom: 8px; cursor: pointer;" onclick="closeModal(); viewInvoice('${i.id}')">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div><strong>${escapeHtml(i.number)}</strong> · ${escapeHtml(i.customerName)}</div>
+            <div style="font-weight: 600;">${fmtEUR(i.gross || i.net)}</div>
+          </div>
+        </div>`;
+      });
+    }
+  }
+
+  content += '<div class="flex" style="justify-content: flex-end; margin-top: 20px;"><button class="btn btn-secondary" onclick="closeModal()">Schließen</button></div>';
+  openModal(content);
+}
+
+async function handleLogout() {
+  if (!confirm('Wirklich abmelden?')) return;
+  await supa.auth.signOut();
+  location.reload();
+}
+
+function showLoading(text = 'Lade...') {
+  document.getElementById('loading-text').textContent = text;
+  document.getElementById('loading-overlay').style.display = 'flex';
+}
+function hideLoading() {
+  document.getElementById('loading-overlay').style.display = 'none';
+}
+
+let syncTimeout;
+function showSync(text = '☁️ Synchronisiere...', success = false) {
+  const indicator = document.getElementById('sync-indicator');
+  document.getElementById('sync-status').textContent = text;
+  indicator.style.display = 'block';
+  indicator.style.borderColor = success ? 'var(--success)' : 'var(--border)';
+  clearTimeout(syncTimeout);
+  if (success) {
+    syncTimeout = setTimeout(() => indicator.style.display = 'none', 1500);
+  }
+}
+
+// ============ DATA LAYER (Cloud-backed) ============
+// Local cache mirrors cloud state. All reads are sync from cache,
+// all writes go to cloud + update cache.
+const cache = {
+  customers: [],
+  invoices: [],
+  expenses: [],
+  jobs: [],
+  employees: [],
+  hours: [],
+  settings: null,
+  counter: {}
+};
+
+async function loadAllFromCloud() {
+  try {
+    const [customers, invoices, expenses, jobs, employees, hours, settings, counters] = await Promise.all([
+      supa.from('customers').select('*').order('created_at'),
+      supa.from('invoices').select('*').order('created_at'),
+      supa.from('expenses').select('*').order('created_at'),
+      supa.from('jobs').select('*').order('created_at'),
+      supa.from('employees').select('*').order('created_at'),
+      supa.from('hours').select('*').order('created_at'),
+      supa.from('settings').select('*').eq('user_id', currentUser.id).maybeSingle(),
+      supa.from('counters').select('*').eq('user_id', currentUser.id).maybeSingle()
+    ]);
+
+    cache.customers = (customers.data || []).map(rowToCustomer);
+    cache.invoices = (invoices.data || []).map(r => r.data);
+    cache.expenses = (expenses.data || []).map(r => r.data);
+    cache.jobs = (jobs.data || []).map(rowToJob);
+    cache.employees = (employees.data || []).map(rowToEmployee);
+    cache.hours = (hours.data || []).map(rowToHour);
+    cache.settings = settings.data?.data || null;
+    cache.counter = counters.data?.data || {};
+  } catch (err) {
+    console.error('Load error:', err);
+    alert('Fehler beim Laden der Daten: ' + err.message);
+  }
+}
+
+// Mappers (DB row <-> object)
+function customerToRow(c) { return { id: c.id, user_id: currentUser.id, number: c.number, company: c.company, name: c.name, email: c.email, phone: c.phone, street: c.street, zip: c.zip, city: c.city, vat_id: c.vatId, notes: c.notes }; }
+function rowToCustomer(r) { return { id: r.id, number: r.number, company: r.company, name: r.name, email: r.email, phone: r.phone, street: r.street, zip: r.zip, city: r.city, vatId: r.vat_id, notes: r.notes, createdAt: r.created_at }; }
+function jobToRow(j) { return { id: j.id, user_id: currentUser.id, name: j.name, icon: j.icon, description: j.description }; }
+function rowToJob(r) { return { id: r.id, name: r.name, icon: r.icon, description: r.description, createdAt: r.created_at }; }
+function employeeToRow(e) { return { id: e.id, user_id: currentUser.id, job_id: e.jobId, name: e.name, wage: e.wage, my_rate: e.myRate, notes: e.notes }; }
+function rowToEmployee(r) { return { id: r.id, jobId: r.job_id, name: r.name, wage: parseFloat(r.wage) || 0, myRate: parseFloat(r.my_rate) || 0, notes: r.notes, createdAt: r.created_at }; }
+function hourToRow(h) { return { id: h.id, user_id: currentUser.id, job_id: h.jobId, employee_id: h.employeeId, date: h.date, start_time: h.startTime, end_time: h.endTime, hours: h.hours, note: h.note, custom_wage: h.customWage || null, custom_my_rate: h.customMyRate || null }; }
+function rowToHour(r) { return { id: r.id, jobId: r.job_id, employeeId: r.employee_id, date: r.date, startTime: r.start_time, endTime: r.end_time, hours: parseFloat(r.hours) || 0, note: r.note, customWage: r.custom_wage ? parseFloat(r.custom_wage) : null, customMyRate: r.custom_my_rate ? parseFloat(r.custom_my_rate) : null, createdAt: r.created_at }; }
+
+async function cloudUpsert(table, row) {
+  showSync('☁️ Speichere...');
+  const { error } = await supa.from(table).upsert(row);
+  if (error) { showSync('⚠️ Fehler!', false); console.error(error); alert('Speicherfehler: ' + error.message); return false; }
+  showSync('✓ Gespeichert', true);
+  return true;
+}
+
+async function cloudDelete(table, id) {
+  showSync('☁️ Lösche...');
+  const { error } = await supa.from(table).delete().eq('id', id).eq('user_id', currentUser.id);
+  if (error) { showSync('⚠️ Fehler!', false); console.error(error); alert('Löschfehler: ' + error.message); return false; }
+  showSync('✓ Gelöscht', true);
+  return true;
+}
+
+const defaultSettings = {
+  companyName: 'PEAKHYP',
+  ownerName: 'Hasan Günes',
+  tagline: 'Sell smarter, not harder.',
+  street: 'Grasweg 43',
+  zip: '24118',
+  city: 'Kiel',
+  email: 'info@peakhyp.de',
+  phone: '',
+  taxNumber: '',
+  vatId: '',
+  iban: 'DE69 3101 0833 9913 5615 75',
+  bic: '',
+  bank: 'Santander Bank',
+  paymentDays: 14,
+  defaultMode: 'kleinunternehmer',
+  vatRate: 19,
+  invoicePrefix: '',
+  quotePrefix: 'A-'
+};
+
+const db = {
+  customers: () => cache.customers,
+  invoices: () => cache.invoices,
+  expenses: () => cache.expenses,
+  jobs: () => cache.jobs,
+  employees: () => cache.employees,
+  hours: () => cache.hours,
+  settings: () => ({ ...defaultSettings, ...(cache.settings || {}) }),
+  get(key, fallback) { return fallback; }, // legacy compat
+  set() {}, // legacy compat
+  async saveCustomers(arr) { cache.customers = arr; },
+  async saveInvoices(arr) { cache.invoices = arr; },
+  async saveExpenses(arr) { cache.expenses = arr; },
+  async saveJobs(arr) { cache.jobs = arr; },
+  async saveEmployees(arr) { cache.employees = arr; },
+  async saveHours(arr) { cache.hours = arr; },
+  async saveSettings(s) {
+    cache.settings = s;
+    await supa.from('settings').upsert({ user_id: currentUser.id, data: s, updated_at: new Date().toISOString() });
+  },
+
+  // Single-item helpers (used by forms)
+  async upsertCustomer(c) {
+    const idx = cache.customers.findIndex(x => x.id === c.id);
+    if (idx >= 0) cache.customers[idx] = c; else cache.customers.push(c);
+    return await cloudUpsert('customers', customerToRow(c));
+  },
+  async deleteCustomer(id) {
+    cache.customers = cache.customers.filter(c => c.id !== id);
+    return await cloudDelete('customers', id);
+  },
+  async upsertInvoice(inv) {
+    const idx = cache.invoices.findIndex(x => x.id === inv.id);
+    if (idx >= 0) cache.invoices[idx] = inv; else cache.invoices.push(inv);
+    return await cloudUpsert('invoices', { id: inv.id, user_id: currentUser.id, data: inv, type: inv.type, number: inv.number, date: inv.date, customer_id: inv.customerId, status: inv.status, gross: inv.gross || inv.net });
+  },
+  async deleteInvoice(id) {
+    cache.invoices = cache.invoices.filter(i => i.id !== id);
+    return await cloudDelete('invoices', id);
+  },
+  async upsertExpense(e) {
+    const idx = cache.expenses.findIndex(x => x.id === e.id);
+    if (idx >= 0) cache.expenses[idx] = e; else cache.expenses.push(e);
+    return await cloudUpsert('expenses', { id: e.id, user_id: currentUser.id, data: e, date: e.date, amount: e.amount });
+  },
+  async deleteExpense(id) {
+    cache.expenses = cache.expenses.filter(e => e.id !== id);
+    return await cloudDelete('expenses', id);
+  },
+  async upsertJob(j) {
+    const idx = cache.jobs.findIndex(x => x.id === j.id);
+    if (idx >= 0) cache.jobs[idx] = j; else cache.jobs.push(j);
+    return await cloudUpsert('jobs', jobToRow(j));
+  },
+  async deleteJob(id) {
+    cache.jobs = cache.jobs.filter(j => j.id !== id);
+    cache.employees = cache.employees.filter(e => e.jobId !== id);
+    cache.hours = cache.hours.filter(h => h.jobId !== id);
+    showSync('☁️ Lösche...');
+    await supa.from('hours').delete().eq('job_id', id).eq('user_id', currentUser.id);
+    await supa.from('employees').delete().eq('job_id', id).eq('user_id', currentUser.id);
+    await supa.from('jobs').delete().eq('id', id).eq('user_id', currentUser.id);
+    showSync('✓ Gelöscht', true);
+    return true;
+  },
+  async upsertEmployee(e) {
+    const idx = cache.employees.findIndex(x => x.id === e.id);
+    if (idx >= 0) cache.employees[idx] = e; else cache.employees.push(e);
+    return await cloudUpsert('employees', employeeToRow(e));
+  },
+  async deleteEmployee(id) {
+    cache.employees = cache.employees.filter(e => e.id !== id);
+    cache.hours = cache.hours.filter(h => h.employeeId !== id);
+    showSync('☁️ Lösche...');
+    await supa.from('hours').delete().eq('employee_id', id).eq('user_id', currentUser.id);
+    await supa.from('employees').delete().eq('id', id).eq('user_id', currentUser.id);
+    showSync('✓ Gelöscht', true);
+    return true;
+  },
+  async upsertHours(h) {
+    const idx = cache.hours.findIndex(x => x.id === h.id);
+    if (idx >= 0) cache.hours[idx] = h; else cache.hours.push(h);
+    return await cloudUpsert('hours', hourToRow(h));
+  },
+  async deleteHours(id) {
+    cache.hours = cache.hours.filter(h => h.id !== id);
+    return await cloudDelete('hours', id);
+  },
+
+  async nextInvoiceNumber(type = 'invoice') {
+    const year = new Date().getFullYear();
+    const key = `${type}_${year}`;
+    cache.counter[key] = (cache.counter[key] || 0) + 1;
+    await supa.from('counters').upsert({ user_id: currentUser.id, data: cache.counter, updated_at: new Date().toISOString() });
+    const num = String(cache.counter[key]).padStart(2, '0');
+    const prefix = type === 'invoice' ? db.settings().invoicePrefix : db.settings().quotePrefix;
+    return `${prefix}${year}-${num}`;
+  },
+  peekNextNumber(type = 'invoice') {
+    const year = new Date().getFullYear();
+    const key = `${type}_${year}`;
+    const next = (cache.counter[key] || 0) + 1;
+    const num = String(next).padStart(2, '0');
+    const prefix = type === 'invoice' ? db.settings().invoicePrefix : db.settings().quotePrefix;
+    return `${prefix}${year}-${num}`;
+  }
+};
+
+// Auto-backup reminder
+function setupAutoBackupReminder() {
+  const lastBackup = localStorage.getItem('peakhyp_last_backup');
+  const now = Date.now();
+  const sevenDays = 7 * 24 * 60 * 60 * 1000;
+  if (!lastBackup || (now - parseInt(lastBackup)) > sevenDays) {
+    setTimeout(() => {
+      if (confirm('💾 Backup-Erinnerung\n\nEs ist mehr als 7 Tage her, dass du ein Backup erstellt hast. Auch wenn deine Daten in der Cloud sicher sind, solltest du regelmäßig ein Backup auf deinem Gerät speichern.\n\nJetzt Backup erstellen?')) {
+        exportData();
+        localStorage.setItem('peakhyp_last_backup', now.toString());
+      } else {
+        localStorage.setItem('peakhyp_last_backup', now.toString());
+      }
+    }, 3000);
+  }
+}
+
+// Bootstrap: init Supabase, check session
+window.addEventListener('DOMContentLoaded', async () => {
+  if (!initSupabase()) return;
+  const { data: { session } } = await supa.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    await onLoginSuccess();
+  }
+});
+
+
+// ============ HELPERS ============
+const fmtEUR = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
+const fmtDate = (d) => new Date(d).toLocaleDateString('de-DE');
+const todayISO = () => new Date().toISOString().split('T')[0];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+
+// Effective wage/rate: use custom value from hour entry if set, else employee default
+function effectiveWage(hour, emp) {
+  return (hour?.customWage != null && hour?.customWage !== '') ? hour.customWage : effectiveWage(h, emp);
+}
+function effectiveMyRate(hour, emp) {
+  return (hour?.customMyRate != null && hour?.customMyRate !== '') ? hour.customMyRate : effectiveMyRate(h, emp);
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ============ ROUTING ============
+let currentPage = 'dashboard';
+let currentJobId = null;
+
+function navigate(page, jobId = null) {
+  currentPage = page;
+  currentJobId = jobId;
+  document.querySelectorAll('.nav-item').forEach(b => {
+    b.classList.toggle('active', b.dataset.page === page && !jobId);
+  });
+  // Update jobs subnav highlight
+  document.querySelectorAll('[data-job-id]').forEach(b => {
+    b.classList.toggle('active', b.dataset.jobId === jobId);
+  });
+  renderJobsSubnav();
+  render();
+}
+
+function renderJobsSubnav() {
+  const subnav = document.getElementById('jobs-subnav');
+  const jobs = db.jobs();
+  const isJobsArea = currentPage === 'jobs' || currentPage === 'job-detail';
+  if (jobs.length === 0 || !isJobsArea) {
+    subnav.style.display = 'none';
+    return;
+  }
+  subnav.style.display = 'block';
+  subnav.innerHTML = jobs.map(j => `
+    <button class="nav-item ${currentJobId === j.id ? 'active' : ''}" data-job-id="${j.id}" onclick="navigate('job-detail', '${j.id}')" style="font-size: 12px; padding: 7px 10px;">
+      ${escapeHtml(j.icon || '📁')} ${escapeHtml(j.name)}
+    </button>
+  `).join('');
+}
+
+document.querySelectorAll('.nav-item').forEach(b => {
+  b.addEventListener('click', () => navigate(b.dataset.page));
+});
+
+// ============ MODAL ============
+function openModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+document.getElementById('modal-overlay').addEventListener('click', (e) => {
+  if (e.target.id === 'modal-overlay') closeModal();
+});
+
+// ============ DASHBOARD ============
+function renderDashboard() {
+  const invoices = db.invoices().filter(i => i.type === 'invoice');
+  const quotes = db.invoices().filter(i => i.type === 'quote');
+  const expenses = db.expenses();
+  const customers = db.customers();
+  const jobs = db.jobs();
+  const employees = db.employees();
+  const allHours = db.hours();
+
+  const totalRevenue = invoices.reduce((s, i) => s + (i.gross || i.net), 0);
+  const openInvoices = invoices.filter(i => i.status !== 'paid');
+  const openAmount = openInvoices.reduce((s, i) => s + (i.gross || i.net), 0);
+  const overdueInvoices = invoices.filter(i => i.status === 'overdue');
+  const totalExpenses = expenses.reduce((s, e) => s + (e.amount || 0), 0);
+
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  const monthRevenue = invoices.filter(i => i.date.startsWith(thisMonth)).reduce((s, i) => s + (i.gross || i.net), 0);
+  const monthExpenses = expenses.filter(e => e.date && e.date.startsWith(thisMonth)).reduce((s, e) => s + (e.amount || 0), 0);
+
+  // Jobs profit this month
+  const monthHoursAll = allHours.filter(h => h.date.startsWith(thisMonth));
+  const jobsProfit = monthHoursAll.reduce((s, h) => {
+    const emp = employees.find(e => e.id === h.employeeId);
+    return s + (h.hours || 0) * (effectiveMyRate(h, emp) - effectiveWage(h, emp));
+  }, 0);
+  const jobsHours = monthHoursAll.reduce((s, h) => s + (h.hours || 0), 0);
+
+  const recent = [...invoices].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+
+  // Greeting based on time of day
+  const hour = new Date().getHours();
+  let greeting = 'Guten Tag';
+  if (hour < 11) greeting = 'Guten Morgen';
+  else if (hour >= 18) greeting = 'Guten Abend';
+  const userName = currentUser?.email ? currentUser.email.split('@')[0] : '';
+
+  // Calendar widget data
+  const today = new Date();
+  const monthName = today.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  const calendarHTML = renderMiniCalendar();
+
+  return `
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">${greeting}${userName ? ', ' + escapeHtml(userName.charAt(0).toUpperCase() + userName.slice(1)) : ''} 👋</h1>
+        <p class="page-sub">${today.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+      </div>
+      <div class="flex gap-2">
+        <button class="btn btn-secondary" onclick="openInvoiceForm('quote')">+ Angebot</button>
+        <button class="btn btn-brand" onclick="openInvoiceForm('invoice')">+ Neue Rechnung</button>
+      </div>
+    </div>
+
+    <div class="grid grid-4 mb-4">
+      <div class="stat">
+        <div class="stat-label"><span class="stat-icon">💰</span>Umsatz gesamt</div>
+        <div class="stat-value">${fmtEUR(totalRevenue)}</div>
+        <div class="stat-meta">${invoices.length} Rechnungen insgesamt</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><span class="stat-icon info">📈</span>Diesen Monat</div>
+        <div class="stat-value">${fmtEUR(monthRevenue)}</div>
+        <div class="stat-meta">${new Date().toLocaleDateString('de-DE', { month: 'long' })}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><span class="stat-icon ${openAmount > 0 ? 'warning' : 'success'}">⏳</span>Offene Forderungen</div>
+        <div class="stat-value ${openAmount > 0 ? 'text-danger' : ''}">${fmtEUR(openAmount)}</div>
+        <div class="stat-meta">${openInvoices.length} unbezahlt${overdueInvoices.length > 0 ? ` · ${overdueInvoices.length} überfällig` : ''}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><span class="stat-icon danger">🧾</span>Ausgaben</div>
+        <div class="stat-value">${fmtEUR(totalExpenses)}</div>
+        <div class="stat-meta">${expenses.length} Belege erfasst</div>
+      </div>
+    </div>
+
+    ${jobs.length > 0 ? `
+      <div class="card" style="border-left: 4px solid var(--brand);">
+        <div class="flex-between mb-3">
+          <div class="card-title" style="margin: 0;"><span class="card-title-icon">🛠️</span>Aufträge – ${new Date().toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</div>
+          <button class="btn btn-sm btn-secondary" onclick="navigate('jobs')">Alle Aufträge →</button>
+        </div>
+        <div class="grid grid-3">
+          <div>
+            <div class="text-dim" style="font-size: 12px;">Stunden gesamt</div>
+            <div style="font-size: 22px; font-weight: 700; margin-top: 4px;">${jobsHours.toFixed(1)}h</div>
+          </div>
+          <div>
+            <div class="text-dim" style="font-size: 12px;">Aktive Mitarbeiter</div>
+            <div style="font-size: 22px; font-weight: 700; margin-top: 4px;">${employees.length}</div>
+          </div>
+          <div>
+            <div class="text-dim" style="font-size: 12px;">Mein Verdienst (Marge)</div>
+            <div style="font-size: 22px; font-weight: 700; margin-top: 4px; color: var(--success);">${fmtEUR(jobsProfit)}</div>
+          </div>
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="grid" style="grid-template-columns: 2fr 1fr;">
+      <div class="card">
+        <div class="flex-between mb-3">
+          <div class="card-title" style="margin: 0;"><span class="card-title-icon">📄</span>Letzte Rechnungen</div>
+          <button class="btn btn-sm btn-secondary" onclick="navigate('invoices')">Alle ansehen</button>
+        </div>
+        ${recent.length === 0 ? `
+          <div class="empty-state">
+            <div class="empty-state-icon">📄</div>
+            <div class="empty-state-title">Noch keine Rechnungen</div>
+            <p class="text-dim mb-3">Erstelle deine erste Rechnung in wenigen Sekunden.</p>
+            <button class="btn btn-brand" onclick="openInvoiceForm('invoice')">Erste Rechnung erstellen</button>
+          </div>
+        ` : `
+          <table>
+            <thead><tr><th>Nr.</th><th>Kunde</th><th>Datum</th><th class="text-right">Betrag</th><th>Status</th></tr></thead>
+            <tbody>
+              ${recent.map(i => `
+                <tr style="cursor: pointer;" onclick="viewInvoice('${i.id}')">
+                  <td><strong>${escapeHtml(i.number)}</strong></td>
+                  <td>${escapeHtml(i.customerName)}</td>
+                  <td class="text-dim">${fmtDate(i.date)}</td>
+                  <td class="text-right" style="font-weight: 600;">${fmtEUR(i.gross || i.net)}</td>
+                  <td>${statusBadge(i.status)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        `}
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">📅</span>Kalender</div>
+          ${calendarHTML}
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">⚡</span>Schnellaktionen</div>
+          <div class="grid gap-2">
+            <button class="btn btn-secondary" onclick="openCustomerForm()" style="justify-content: flex-start;">👥 Kunde anlegen</button>
+            <button class="btn btn-secondary" onclick="navigate('jobs')" style="justify-content: flex-start;">🛠️ Aufträge & Stunden</button>
+            <button class="btn btn-secondary" onclick="navigate('expenses')" style="justify-content: flex-start;">🧾 Beleg hochladen</button>
+            <button class="btn btn-secondary" onclick="exportData()" style="justify-content: flex-start;">💾 Backup erstellen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="legal-notice">
+      <strong>💡 Tipp:</strong> Deine Daten sind sicher in der Cloud gespeichert und auf allen Geräten synchron. Trotzdem empfehlen wir wöchentlich ein Backup zu erstellen (Einstellungen → Daten exportieren).
+    </div>
+  `;
+}
+
+// Mini calendar for dashboard
+function renderMiniCalendar() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const todayDay = today.getDate();
+
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const daysInMonth = lastDay.getDate();
+  // Monday=0
+  const startWeekday = (firstDay.getDay() + 6) % 7;
+
+  const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  let html = `<div style="text-align: center; font-weight: 600; margin-bottom: 12px; font-size: 14px;">${today.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</div>`;
+  html += '<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; font-size: 11px; text-align: center;">';
+  weekdays.forEach(w => html += `<div style="color: var(--text-mute); font-weight: 600; padding: 4px;">${w}</div>`);
+  for (let i = 0; i < startWeekday; i++) html += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = d === todayDay;
+    const isWeekend = ((startWeekday + d - 1) % 7) >= 5;
+    html += `<div style="padding: 6px 4px; border-radius: 6px; ${isToday ? 'background: var(--text); color: var(--bg-soft); font-weight: 700;' : isWeekend ? 'color: var(--text-mute);' : ''}">${d}</div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function statusBadge(status) {
+  const map = {
+    paid: '<span class="badge badge-paid">Bezahlt</span>',
+    open: '<span class="badge badge-open">Offen</span>',
+    overdue: '<span class="badge badge-overdue">Überfällig</span>',
+    quote: '<span class="badge badge-quote">Angebot</span>'
+  };
+  return map[status] || '<span class="badge badge-open">Offen</span>';
+}
+
+// ============ CUSTOMERS ============
+function renderCustomers() {
+  const customers = db.customers();
+  return `
+    <div class="flex-between mb-4">
+      <div>
+        <h1 class="page-title">Kunden</h1>
+        <p class="page-sub">${customers.length} Kunde${customers.length === 1 ? '' : 'n'}</p>
+      </div>
+      <button class="btn" onclick="openCustomerForm()">+ Neuer Kunde</button>
+    </div>
+
+    ${customers.length === 0 ? `
+      <div class="card">
+        <div class="empty-state">
+          <div class="empty-state-title">Noch keine Kunden angelegt</div>
+          <p class="text-dim mb-3">Lege deinen ersten Kunden an, um Rechnungen zu erstellen.</p>
+          <button class="btn" onclick="openCustomerForm()">+ Ersten Kunden anlegen</button>
+        </div>
+      </div>
+    ` : `
+      <div class="card" style="padding: 0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Kundennr.</th>
+              <th>Firma / Name</th>
+              <th>Kontakt</th>
+              <th>Anschrift</th>
+              <th>Rechnungen</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${customers.map(c => {
+              const invCount = db.invoices().filter(i => i.customerId === c.id).length;
+              return `
+                <tr>
+                  <td><strong>${escapeHtml(c.number)}</strong></td>
+                  <td>
+                    <div>${escapeHtml(c.company || c.name)}</div>
+                    ${c.company ? `<div class="text-dim" style="font-size:11px;">${escapeHtml(c.name)}</div>` : ''}
+                  </td>
+                  <td>
+                    <div style="font-size:12px;">${escapeHtml(c.email || '')}</div>
+                    <div class="text-dim" style="font-size:11px;">${escapeHtml(c.phone || '')}</div>
+                  </td>
+                  <td style="font-size:12px;">${escapeHtml(c.street || '')}<br>${escapeHtml(c.zip || '')} ${escapeHtml(c.city || '')}</td>
+                  <td>${invCount}</td>
+                  <td class="text-right">
+                    <button class="btn btn-sm btn-secondary" onclick="openCustomerForm('${c.id}')">Bearbeiten</button>
+                    <button class="btn btn-sm btn-secondary" onclick="viewCustomer('${c.id}')">Ansehen</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `}
+  `;
+}
+
+function openCustomerForm(id = null) {
+  const customer = id ? db.customers().find(c => c.id === id) : null;
+  const isEdit = !!customer;
+
+  openModal(`
+    <div class="modal-title">${isEdit ? 'Kunde bearbeiten' : 'Neuen Kunden anlegen'}</div>
+    <form id="customer-form" onsubmit="event.preventDefault(); saveCustomer('${id || ''}');">
+      <div class="grid grid-2">
+        <div class="form-row">
+          <label class="label">Kundennummer</label>
+          <input class="input" name="number" value="${escapeHtml(customer?.number || generateCustomerNumber())}" required>
+        </div>
+        <div class="form-row">
+          <label class="label">Firma (optional)</label>
+          <input class="input" name="company" value="${escapeHtml(customer?.company || '')}">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="label">Ansprechpartner / Name *</label>
+        <input class="input" name="name" value="${escapeHtml(customer?.name || '')}" required>
+      </div>
+      <div class="grid grid-2">
+        <div class="form-row">
+          <label class="label">E-Mail</label>
+          <input class="input" type="email" name="email" value="${escapeHtml(customer?.email || '')}">
+        </div>
+        <div class="form-row">
+          <label class="label">Telefon</label>
+          <input class="input" name="phone" value="${escapeHtml(customer?.phone || '')}">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="label">Straße & Hausnummer</label>
+        <input class="input" name="street" value="${escapeHtml(customer?.street || '')}">
+      </div>
+      <div class="grid grid-2">
+        <div class="form-row">
+          <label class="label">PLZ</label>
+          <input class="input" name="zip" value="${escapeHtml(customer?.zip || '')}">
+        </div>
+        <div class="form-row">
+          <label class="label">Ort</label>
+          <input class="input" name="city" value="${escapeHtml(customer?.city || '')}">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="label">USt-IdNr. (optional)</label>
+        <input class="input" name="vatId" value="${escapeHtml(customer?.vatId || '')}">
+      </div>
+      <div class="form-row">
+        <label class="label">Notizen</label>
+        <textarea class="textarea" name="notes" rows="2">${escapeHtml(customer?.notes || '')}</textarea>
+      </div>
+      <div class="flex gap-2" style="justify-content: flex-end; margin-top: 20px;">
+        ${isEdit ? `<button type="button" class="btn btn-danger" onclick="deleteCustomer('${id}')">Löschen</button>` : ''}
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
+        <button type="submit" class="btn">${isEdit ? 'Speichern' : 'Anlegen'}</button>
+      </div>
+    </form>
+  `);
+}
+
+function generateCustomerNumber() {
+  const customers = db.customers();
+  const nums = customers.map(c => parseInt(c.number?.replace(/\D/g, '')) || 0);
+  const next = (Math.max(0, ...nums) + 1);
+  return 'K-' + String(next).padStart(4, '0');
+}
+
+async function saveCustomer(id) {
+  const form = document.getElementById('customer-form');
+  const data = Object.fromEntries(new FormData(form));
+  const customer = id
+    ? { ...db.customers().find(c => c.id === id), ...data }
+    : { id: uid(), ...data, createdAt: todayISO() };
+  await db.upsertCustomer(customer);
+  closeModal();
+  render();
+}
+
+async function deleteCustomer(id) {
+  const invCount = db.invoices().filter(i => i.customerId === id).length;
+  if (invCount > 0) {
+    alert(`Dieser Kunde hat ${invCount} Rechnung(en). Lösche zuerst die Rechnungen, oder behalte den Kunden für die Archivierung.`);
+    return;
+  }
+  if (!confirm('Diesen Kunden wirklich löschen?')) return;
+  await db.deleteCustomer(id);
+  closeModal();
+  render();
+}
+
+function viewCustomer(id) {
+  const customer = db.customers().find(c => c.id === id);
+  const invoices = db.invoices().filter(i => i.customerId === id).sort((a,b) => b.date.localeCompare(a.date));
+
+  openModal(`
+    <div class="modal-title">${escapeHtml(customer.company || customer.name)}</div>
+    <div class="grid grid-2 mb-3">
+      <div>
+        <div class="label">Kundennummer</div>
+        <div>${escapeHtml(customer.number)}</div>
+      </div>
+      <div>
+        <div class="label">Ansprechpartner</div>
+        <div>${escapeHtml(customer.name)}</div>
+      </div>
+      <div>
+        <div class="label">E-Mail / Telefon</div>
+        <div>${escapeHtml(customer.email || '–')}<br>${escapeHtml(customer.phone || '–')}</div>
+      </div>
+      <div>
+        <div class="label">Anschrift</div>
+        <div>${escapeHtml(customer.street || '–')}<br>${escapeHtml(customer.zip || '')} ${escapeHtml(customer.city || '')}</div>
+      </div>
+    </div>
+    <div class="card-title mb-2">Rechnungen & Angebote (${invoices.length})</div>
+    ${invoices.length === 0 ? '<p class="text-dim">Noch keine Dokumente für diesen Kunden.</p>' : `
+      <table>
+        <thead><tr><th>Nr.</th><th>Datum</th><th>Typ</th><th class="text-right">Betrag</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          ${invoices.map(i => `
+            <tr>
+              <td><strong>${escapeHtml(i.number)}</strong></td>
+              <td>${fmtDate(i.date)}</td>
+              <td>${i.type === 'invoice' ? 'Rechnung' : 'Angebot'}</td>
+              <td class="text-right">${fmtEUR(i.gross || i.net)}</td>
+              <td>${statusBadge(i.status)}</td>
+              <td><button class="btn btn-sm" onclick="closeModal(); viewInvoice('${i.id}')">Öffnen</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `}
+    <div class="flex gap-2" style="justify-content: flex-end; margin-top: 20px;">
+      <button class="btn btn-secondary" onclick="closeModal()">Schließen</button>
+      <button class="btn" onclick="closeModal(); openInvoiceForm('invoice', null, '${customer.id}')">+ Neue Rechnung für diesen Kunden</button>
+    </div>
+  `);
+}
+
+// ============ INVOICES & QUOTES ============
+function renderInvoices(filterType = 'invoice') {
+  const all = db.invoices().filter(i => i.type === filterType).sort((a,b) => b.date.localeCompare(a.date));
+  const isQuote = filterType === 'quote';
+
+  return `
+    <div class="flex-between mb-4">
+      <div>
+        <h1 class="page-title">${isQuote ? 'Angebote / Kostenvoranschläge' : 'Rechnungen'}</h1>
+        <p class="page-sub">${all.length} ${isQuote ? 'Angebote' : 'Rechnungen'}</p>
+      </div>
+      <button class="btn" onclick="openInvoiceForm('${filterType}')">+ Neue${isQuote ? 's Angebot' : ' Rechnung'}</button>
+    </div>
+
+    ${all.length === 0 ? `
+      <div class="card">
+        <div class="empty-state">
+          <div class="empty-state-title">Noch nichts erstellt</div>
+          <button class="btn" onclick="openInvoiceForm('${filterType}')">+ ${isQuote ? 'Erstes Angebot' : 'Erste Rechnung'} erstellen</button>
+        </div>
+      </div>
+    ` : `
+      <div class="card" style="padding: 0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Nr.</th>
+              <th>Datum</th>
+              <th>Kunde</th>
+              <th>Steuer</th>
+              <th class="text-right">Netto</th>
+              <th class="text-right">Brutto</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${all.map(i => `
+              <tr>
+                <td><strong>${escapeHtml(i.number)}</strong></td>
+                <td>${fmtDate(i.date)}</td>
+                <td>${escapeHtml(i.customerName)}</td>
+                <td>${i.taxMode === 'kleinunternehmer' ? '§19 UStG' : `${i.vatRate}% USt`}</td>
+                <td class="text-right">${fmtEUR(i.net)}</td>
+                <td class="text-right"><strong>${fmtEUR(i.gross || i.net)}</strong></td>
+                <td>${statusBadge(i.status)}</td>
+                <td class="text-right">
+                  <button class="btn btn-sm btn-secondary" onclick="viewInvoice('${i.id}')">Öffnen</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `}
+  `;
+}
+
+function openInvoiceForm(type = 'invoice', editId = null, preselectCustomerId = null) {
+  const editing = editId ? db.invoices().find(i => i.id === editId) : null;
+  const customers = db.customers();
+  const settings = db.settings();
+  const isQuote = type === 'quote';
+
+  if (customers.length === 0) {
+    alert('Bitte lege zuerst einen Kunden an.');
+    openCustomerForm();
+    return;
+  }
+
+  const data = editing || {
+    number: db.peekNextNumber(type),
+    date: todayISO(),
+    customerId: preselectCustomerId || customers[0].id,
+    taxMode: settings.defaultMode,
+    vatRate: settings.vatRate,
+    serviceStart: '',
+    serviceEnd: '',
+    positions: [{ description: '', quantity: 1, price: 0 }],
+    notes: '',
+    status: isQuote ? 'quote' : 'open'
+  };
+
+  openModal(`
+    <div class="modal-title">${editing ? 'Bearbeiten' : 'Neu erstellen'}: ${isQuote ? 'Angebot / Kostenvoranschlag' : 'Rechnung'}</div>
+
+    <div class="alert alert-info">
+      ${isQuote ? 'Angebote sind unverbindlich und werden separat nummeriert.' : 'Die Rechnungsnummer wird beim Speichern fortlaufend vergeben und kann danach <strong>nicht mehr geändert</strong> werden (GoBD).'}
+    </div>
+
+    <form id="invoice-form" onsubmit="event.preventDefault(); saveInvoice('${type}', '${editId || ''}');">
+      <div class="grid grid-3 mb-3">
+        <div class="form-row">
+          <label class="label">${isQuote ? 'Angebots' : 'Rechnungs'}-Nr.</label>
+          <input class="input" name="number" value="${escapeHtml(data.number)}" ${editing ? 'readonly' : ''} required>
+        </div>
+        <div class="form-row">
+          <label class="label">Datum</label>
+          <input class="input" type="date" name="date" value="${data.date}" required>
+        </div>
+        <div class="form-row">
+          <label class="label">Kunde</label>
+          <select class="select" name="customerId" required>
+            ${customers.map(c => `<option value="${c.id}" ${c.id === data.customerId ? 'selected' : ''}>${escapeHtml(c.company || c.name)} (${escapeHtml(c.number)})</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-2 mb-3">
+        <div class="form-row">
+          <label class="label">Leistungszeitraum von (optional)</label>
+          <input class="input" type="date" name="serviceStart" value="${data.serviceStart || ''}">
+        </div>
+        <div class="form-row">
+          <label class="label">Leistungszeitraum bis (optional)</label>
+          <input class="input" type="date" name="serviceEnd" value="${data.serviceEnd || ''}">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="label">Steuer-Modus</label>
+        <div class="toggle-group">
+          <button type="button" class="toggle-btn ${data.taxMode === 'kleinunternehmer' ? 'active' : ''}" onclick="setTaxMode('kleinunternehmer')">§19 UStG (Kleinunternehmer – ohne MwSt.)</button>
+          <button type="button" class="toggle-btn ${data.taxMode === 'regelbesteuert' ? 'active' : ''}" onclick="setTaxMode('regelbesteuert')">Regelbesteuert (${settings.vatRate}% USt.)</button>
+        </div>
+        <input type="hidden" name="taxMode" value="${data.taxMode}" id="taxMode-input">
+      </div>
+
+      <div class="card-title" style="margin-top: 16px;">Positionen</div>
+      <div class="position-row" style="font-size: 11px; color: var(--text-mute); text-transform: uppercase;">
+        <div>Beschreibung</div>
+        <div>Menge</div>
+        <div>Einzelpreis €</div>
+        <div>Gesamt €</div>
+        <div></div>
+      </div>
+      <div id="positions-list">
+        ${data.positions.map((p, idx) => positionRowHTML(p, idx)).join('')}
+      </div>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="addPosition()">+ Position hinzufügen</button>
+
+      <div id="totals-preview" class="totals" style="margin-top: 16px;"></div>
+
+      <div class="form-row" style="margin-top: 16px;">
+        <label class="label">Notizen / Zusatztext (optional)</label>
+        <textarea class="textarea" name="notes" rows="2">${escapeHtml(data.notes || '')}</textarea>
+      </div>
+
+      ${!isQuote ? `
+        <div class="form-row">
+          <label class="label">Status</label>
+          <select class="select" name="status">
+            <option value="open" ${data.status === 'open' ? 'selected' : ''}>Offen</option>
+            <option value="paid" ${data.status === 'paid' ? 'selected' : ''}>Bezahlt</option>
+            <option value="overdue" ${data.status === 'overdue' ? 'selected' : ''}>Überfällig</option>
+          </select>
+        </div>
+      ` : '<input type="hidden" name="status" value="quote">'}
+
+      <div class="flex gap-2" style="justify-content: flex-end; margin-top: 20px;">
+        ${editing ? `<button type="button" class="btn btn-danger" onclick="deleteInvoice('${editId}')">Löschen</button>` : ''}
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
+        <button type="submit" class="btn">${editing ? 'Speichern' : (isQuote ? 'Angebot erstellen' : 'Rechnung erstellen')}</button>
+      </div>
+    </form>
+  `);
+
+  setTimeout(() => updateTotals(), 50);
+  document.getElementById('invoice-form').addEventListener('input', updateTotals);
+}
+
+function positionRowHTML(p, idx) {
+  return `
+    <div class="position-row" data-pos-row>
+      <input class="input" name="pos_desc_${idx}" placeholder="z.B. Dienstleistung (Grafik Design)" value="${escapeHtml(p.description || '')}">
+      <input class="input" type="number" step="0.01" min="0" name="pos_qty_${idx}" value="${p.quantity || 1}" data-qty>
+      <input class="input" type="number" step="0.01" min="0" name="pos_price_${idx}" value="${p.price || 0}" data-price>
+      <input class="input" type="text" readonly value="${(((p.quantity || 1) * (p.price || 0))).toFixed(2)}" data-line>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="this.closest('[data-pos-row]').remove(); updateTotals();">×</button>
+    </div>
+  `;
+}
+
+let positionIdx = 0;
+function addPosition() {
+  const list = document.getElementById('positions-list');
+  positionIdx = list.children.length;
+  list.insertAdjacentHTML('beforeend', positionRowHTML({ description: '', quantity: 1, price: 0 }, positionIdx));
+  updateTotals();
+}
+
+function setTaxMode(mode) {
+  document.getElementById('taxMode-input').value = mode;
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  updateTotals();
+}
+
+function collectPositions() {
+  const rows = document.querySelectorAll('[data-pos-row]');
+  return Array.from(rows).map(row => {
+    const inputs = row.querySelectorAll('.input');
+    return {
+      description: inputs[0].value,
+      quantity: parseFloat(inputs[1].value) || 0,
+      price: parseFloat(inputs[2].value) || 0
+    };
+  });
+}
+
+function updateTotals() {
+  const positions = collectPositions();
+  positions.forEach((p, i) => {
+    const row = document.querySelectorAll('[data-pos-row]')[i];
+    if (row) row.querySelector('[data-line]').value = (p.quantity * p.price).toFixed(2);
+  });
+
+  const net = positions.reduce((s, p) => s + p.quantity * p.price, 0);
+  const taxMode = document.getElementById('taxMode-input').value;
+  const vatRate = db.settings().vatRate;
+  const vat = taxMode === 'regelbesteuert' ? net * (vatRate / 100) : 0;
+  const gross = net + vat;
+
+  const preview = document.getElementById('totals-preview');
+  if (preview) {
+    preview.innerHTML = `
+      <div class="totals-row"><span>Nettobetrag</span><span>${fmtEUR(net)}</span></div>
+      ${taxMode === 'regelbesteuert' ? `<div class="totals-row"><span>zzgl. ${vatRate}% USt.</span><span>${fmtEUR(vat)}</span></div>` : '<div class="totals-row text-dim"><span>Keine USt. (§19 UStG)</span><span>—</span></div>'}
+      <div class="totals-row total"><span>Gesamtbetrag</span><span>${fmtEUR(gross)}</span></div>
+    `;
+  }
+}
+
+async function saveInvoice(type, editId) {
+  const form = document.getElementById('invoice-form');
+  const formData = Object.fromEntries(new FormData(form));
+  const positions = collectPositions().filter(p => p.description.trim() || p.quantity > 0);
+
+  if (positions.length === 0) {
+    alert('Bitte mindestens eine Position eintragen.');
+    return;
+  }
+
+  const customer = db.customers().find(c => c.id === formData.customerId);
+  const net = positions.reduce((s, p) => s + p.quantity * p.price, 0);
+  const vatRate = db.settings().vatRate;
+  const vat = formData.taxMode === 'regelbesteuert' ? net * (vatRate / 100) : 0;
+  const gross = net + vat;
+
+  let number = formData.number;
+  if (!editId) {
+    number = await db.nextInvoiceNumber(type);
+  }
+
+  const existing = editId ? db.invoices().find(i => i.id === editId) : null;
+  const invoice = {
+    id: editId || uid(),
+    type,
+    number,
+    date: formData.date,
+    customerId: formData.customerId,
+    customerName: customer.company || customer.name,
+    customerData: { ...customer },
+    serviceStart: formData.serviceStart,
+    serviceEnd: formData.serviceEnd,
+    taxMode: formData.taxMode,
+    vatRate,
+    positions,
+    net,
+    vat,
+    gross,
+    notes: formData.notes,
+    status: formData.status,
+    createdAt: existing?.createdAt || todayISO(),
+    locked: !editId && type === 'invoice'
+  };
+
+  await db.upsertInvoice(invoice);
+  closeModal();
+  render();
+  setTimeout(() => viewInvoice(invoice.id), 100);
+}
+
+async function deleteInvoice(id) {
+  const inv = db.invoices().find(i => i.id === id);
+  if (inv?.type === 'invoice' && inv?.locked) {
+    if (!confirm('⚠️ ACHTUNG: Diese Rechnung ist festgeschrieben (GoBD). Das Löschen einer Rechnung kann steuerrechtliche Probleme verursachen. Erstelle stattdessen eine Stornorechnung. Trotzdem löschen?')) return;
+  } else {
+    if (!confirm('Wirklich löschen?')) return;
+  }
+  await db.deleteInvoice(id);
+  closeModal();
+  render();
+}
+
+function viewInvoice(id) {
+  const inv = db.invoices().find(i => i.id === id);
+  if (!inv) return;
+  const isQuote = inv.type === 'quote';
+
+  openModal(`
+    <div class="flex-between mb-3">
+      <div class="modal-title" style="margin: 0;">${isQuote ? 'Angebot' : 'Rechnung'} ${escapeHtml(inv.number)}</div>
+      ${statusBadge(inv.status)}
+    </div>
+
+    <div class="grid grid-2 mb-3" style="font-size: 13px;">
+      <div>
+        <div class="label">Kunde</div>
+        <div>${escapeHtml(inv.customerName)}</div>
+        <div class="text-dim">${escapeHtml(inv.customerData?.street || '')}<br>${escapeHtml(inv.customerData?.zip || '')} ${escapeHtml(inv.customerData?.city || '')}</div>
+      </div>
+      <div>
+        <div class="label">Datum</div>
+        <div>${fmtDate(inv.date)}</div>
+        ${inv.serviceStart ? `<div class="text-dim mt-2">Leistung: ${fmtDate(inv.serviceStart)} – ${fmtDate(inv.serviceEnd)}</div>` : ''}
+      </div>
+    </div>
+
+    <table>
+      <thead><tr><th>Pos</th><th>Beschreibung</th><th class="text-right">Menge</th><th class="text-right">Einzelpreis</th><th class="text-right">Gesamt</th></tr></thead>
+      <tbody>
+        ${inv.positions.map((p, i) => `
+          <tr>
+            <td>${i+1}</td>
+            <td>${escapeHtml(p.description)}</td>
+            <td class="text-right">${p.quantity}</td>
+            <td class="text-right">${fmtEUR(p.price)}</td>
+            <td class="text-right">${fmtEUR(p.quantity * p.price)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+
+    <div class="totals">
+      <div class="totals-row"><span>Nettobetrag</span><span>${fmtEUR(inv.net)}</span></div>
+      ${inv.taxMode === 'regelbesteuert' ? `<div class="totals-row"><span>zzgl. ${inv.vatRate}% USt.</span><span>${fmtEUR(inv.vat)}</span></div>` : ''}
+      <div class="totals-row total"><span>Gesamtbetrag</span><span>${fmtEUR(inv.gross)}</span></div>
+    </div>
+
+    ${inv.taxMode === 'kleinunternehmer' ? `<div class="alert alert-info" style="margin-top: 12px;">Gemäß § 19 Abs. 1 UStG (Kleinunternehmerregelung) wird keine Umsatzsteuer ausgewiesen.</div>` : ''}
+    ${inv.notes ? `<div class="card" style="margin-top: 12px;">${escapeHtml(inv.notes)}</div>` : ''}
+
+    <div class="flex gap-2" style="justify-content: flex-end; margin-top: 20px; flex-wrap: wrap;">
+      <button class="btn btn-secondary" onclick="closeModal()">Schließen</button>
+      <button class="btn btn-secondary" onclick="openInvoiceForm('${inv.type}', '${inv.id}')">Bearbeiten</button>
+      <button class="btn" onclick="downloadPDF('${inv.id}')">📄 Als PDF speichern</button>
+      <button class="btn" onclick="downloadPDF('${inv.id}', true)">🖨️ Drucken</button>
+    </div>
+  `);
+}
+
+// ============ PDF GENERATION ============
+function downloadPDF(invoiceId, print = false) {
+  const inv = db.invoices().find(i => i.id === invoiceId);
+  const settings = db.settings();
+  const isQuote = inv.type === 'quote';
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageW = 210;
+  const margin = 20;
+  let y = margin;
+
+  // Header: Brand
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(0, 0, 0);
+  doc.text(settings.companyName, margin, y);
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(10);
+  doc.setTextColor(100);
+  doc.text(settings.tagline, margin, y + 6);
+
+  // Sender block (right)
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(60);
+  const senderLines = [
+    `Inhaber: ${settings.ownerName}`,
+    settings.street,
+    `${settings.zip} ${settings.city}`,
+    settings.email,
+    settings.phone
+  ].filter(Boolean);
+  senderLines.forEach((line, i) => doc.text(line, pageW - margin, y + (i * 4), { align: 'right' }));
+
+  y += 35;
+
+  // Customer address
+  doc.setFontSize(9);
+  doc.setTextColor(120);
+  doc.text(`${settings.companyName} · ${settings.street} · ${settings.zip} ${settings.city}`, margin, y);
+  y += 8;
+
+  doc.setFontSize(11);
+  doc.setTextColor(0);
+  doc.setFont('helvetica', 'bold');
+  if (inv.customerData?.company) {
+    doc.text(inv.customerData.company, margin, y); y += 5;
+    doc.setFont('helvetica', 'normal');
+    if (inv.customerData?.name) { doc.text(`Inhaber: ${inv.customerData.name}`, margin, y); y += 5; }
+  } else {
+    doc.text(inv.customerData?.name || inv.customerName, margin, y); y += 5;
+  }
+  doc.setFont('helvetica', 'normal');
+  if (inv.customerData?.street) { doc.text(inv.customerData.street, margin, y); y += 5; }
+  if (inv.customerData?.zip || inv.customerData?.city) { doc.text(`${inv.customerData?.zip || ''} ${inv.customerData?.city || ''}`, margin, y); y += 5; }
+
+  y += 10;
+
+  // Document title
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  doc.text(isQuote ? 'Angebot / Kostenvoranschlag' : 'Rechnung', margin, y);
+  y += 8;
+
+  // Meta info
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`${isQuote ? 'Angebots' : 'Rechnungs'}nummer: `, margin, y);
+  doc.setFont('helvetica', 'bold');
+  doc.text(inv.number, margin + 50, y);
+  y += 5;
+  doc.setFont('helvetica', 'normal');
+  doc.text(`${isQuote ? 'Angebots' : 'Rechnungs'}datum: ${fmtDate(inv.date)}`, margin, y);
+  y += 5;
+  if (inv.serviceStart && inv.serviceEnd) {
+    doc.text(`Leistungszeitraum: ${fmtDate(inv.serviceStart)} – ${fmtDate(inv.serviceEnd)}`, margin, y);
+    y += 5;
+  }
+  if (inv.customerData?.number) {
+    doc.text(`Kundennummer: ${inv.customerData.number}`, margin, y); y += 5;
+  }
+
+  y += 6;
+
+  // Positions table
+  const tableX = margin;
+  const colW = [12, 90, 22, 28, 28];
+  const headers = ['Pos', 'Beschreibung', 'Menge', 'Einzelpreis (€)', 'Gesamt (€)'];
+
+  doc.setFillColor(240, 240, 240);
+  doc.rect(tableX, y, pageW - 2 * margin, 8, 'F');
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'bold');
+  let colX = tableX + 2;
+  headers.forEach((h, i) => {
+    const align = i >= 2 ? 'right' : 'left';
+    const x = align === 'right' ? colX + colW[i] - 2 : colX;
+    doc.text(h, x, y + 5.5, { align });
+    colX += colW[i];
+  });
+  y += 8;
+
+  doc.setFont('helvetica', 'normal');
+  inv.positions.forEach((p, idx) => {
+    const descLines = doc.splitTextToSize(p.description, colW[1] - 4);
+    const rowH = Math.max(7, descLines.length * 5 + 2);
+    if (y + rowH > 250) { doc.addPage(); y = margin; }
+
+    colX = tableX + 2;
+    doc.text(String(idx + 1), colX, y + 5);
+    colX += colW[0];
+    doc.text(descLines, colX, y + 5);
+    colX += colW[1];
+    doc.text(String(p.quantity), colX + colW[2] - 2, y + 5, { align: 'right' });
+    colX += colW[2];
+    doc.text(p.price.toFixed(2) + ' €', colX + colW[3] - 2, y + 5, { align: 'right' });
+    colX += colW[3];
+    doc.text((p.quantity * p.price).toFixed(2) + ' €', colX + colW[4] - 2, y + 5, { align: 'right' });
+
+    y += rowH;
+    doc.setDrawColor(220);
+    doc.line(tableX, y, pageW - margin, y);
+  });
+
+  y += 6;
+
+  // Totals
+  const totalsX = pageW - margin - 70;
+  doc.setFontSize(10);
+  doc.text('Nettobetrag:', totalsX, y);
+  doc.text(inv.net.toFixed(2) + ' €', pageW - margin, y, { align: 'right' });
+  y += 5;
+
+  if (inv.taxMode === 'regelbesteuert') {
+    doc.text(`zzgl. ${inv.vatRate}% USt.:`, totalsX, y);
+    doc.text(inv.vat.toFixed(2) + ' €', pageW - margin, y, { align: 'right' });
+    y += 5;
+  }
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.text('Gesamtbetrag:', totalsX, y);
+  doc.text(inv.gross.toFixed(2) + ' €', pageW - margin, y, { align: 'right' });
+  doc.line(totalsX, y + 1, pageW - margin, y + 1);
+
+  y += 12;
+
+  // Tax note
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  if (inv.taxMode === 'kleinunternehmer') {
+    const noteLines = doc.splitTextToSize('Gemäß § 19 Abs. 1 UStG (Kleinunternehmerregelung) wird keine Umsatzsteuer ausgewiesen.', pageW - 2 * margin);
+    doc.text(noteLines, margin, y);
+    y += noteLines.length * 4 + 4;
+  }
+
+  if (inv.notes) {
+    doc.setFontSize(9);
+    const noteLines = doc.splitTextToSize(inv.notes, pageW - 2 * margin);
+    doc.text(noteLines, margin, y);
+    y += noteLines.length * 4 + 4;
+  }
+
+  // Payment info (only for invoices, not quotes)
+  if (!isQuote) {
+    doc.setFontSize(10);
+    doc.text(`Bitte überweisen Sie den Betrag innerhalb von ${settings.paymentDays} Tagen auf folgendes Konto:`, margin, y);
+    y += 6;
+    doc.setFontSize(9);
+    if (settings.ownerName) { doc.text(`Kontoinhaber: ${settings.ownerName}`, margin, y); y += 4; }
+    if (settings.iban) { doc.text(`IBAN: ${settings.iban}`, margin, y); y += 4; }
+    if (settings.bic) { doc.text(`BIC: ${settings.bic}`, margin, y); y += 4; }
+    if (settings.bank) { doc.text(`Bank: ${settings.bank}`, margin, y); y += 4; }
+    y += 6;
+  } else {
+    doc.setFontSize(9);
+    doc.text('Dieses Angebot ist 30 Tage ab Angebotsdatum gültig.', margin, y);
+    y += 6;
+  }
+
+  doc.setFontSize(10);
+  doc.text(isQuote ? 'Wir freuen uns auf Ihre Rückmeldung.' : 'Vielen Dank für die angenehme Zusammenarbeit!', margin, y);
+  y += 10;
+  doc.text('Mit freundlichen Grüßen', margin, y);
+  y += 6;
+  doc.setFont('helvetica', 'bold');
+  doc.text(settings.ownerName, margin, y);
+
+  // Footer
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(120);
+  const footer = [
+    settings.companyName,
+    settings.taxNumber ? `St.-Nr.: ${settings.taxNumber}` : '',
+    settings.vatId ? `USt-IdNr.: ${settings.vatId}` : ''
+  ].filter(Boolean).join(' · ');
+  doc.text(footer, pageW / 2, 285, { align: 'center' });
+  doc.text(settings.tagline, pageW / 2, 289, { align: 'center' });
+
+  const filename = `${isQuote ? 'Angebot' : 'Rechnung'}_${inv.number}_${(inv.customerData?.company || inv.customerName).replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+
+  if (print) {
+    doc.autoPrint();
+    window.open(doc.output('bloburl'), '_blank');
+  } else {
+    doc.save(filename);
+  }
+}
+
+// ============ EXPENSES ============
+function renderExpenses() {
+  const expenses = db.expenses().sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+  const total = expenses.reduce((s, e) => s + (e.amount || 0), 0);
+  const totalVat = expenses.reduce((s, e) => s + (e.vatAmount || 0), 0);
+
+  return `
+    <div class="flex-between mb-4">
+      <div>
+        <h1 class="page-title">Belege & Ausgaben</h1>
+        <p class="page-sub">${expenses.length} Belege · Gesamt: ${fmtEUR(total)} (davon ${fmtEUR(totalVat)} USt.)</p>
+      </div>
+      <button class="btn" onclick="openExpenseForm()">+ Beleg manuell anlegen</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Beleg hochladen (mit OCR-Texterkennung)</div>
+      <div class="upload-zone" id="upload-zone">
+        <p style="font-size: 14px; margin-bottom: 6px;">📷 Foto/Scan hier ablegen oder klicken</p>
+        <p class="text-dim" style="font-size: 12px;">JPG, PNG, PDF · OCR erkennt Datum, Betrag und MwSt. automatisch</p>
+        <input type="file" id="receipt-input" accept="image/*,.pdf" style="display: none;">
+      </div>
+      <div id="ocr-progress" style="display: none; margin-top: 12px;">
+        <div class="text-dim" style="font-size: 12px;" id="ocr-status">Verarbeite...</div>
+        <div class="progress"><div class="progress-bar" id="ocr-bar" style="width: 0%;"></div></div>
+      </div>
+    </div>
+
+    ${expenses.length === 0 ? `
+      <div class="card">
+        <div class="empty-state">
+          <div class="empty-state-title">Noch keine Belege</div>
+          <p class="text-dim">Lade einen Kassenbon oder eine Rechnung hoch.</p>
+        </div>
+      </div>
+    ` : `
+      <div class="card" style="padding: 0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Lieferant</th>
+              <th>Kategorie</th>
+              <th>Beschreibung</th>
+              <th class="text-right">Brutto</th>
+              <th class="text-right">USt.</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${expenses.map(e => `
+              <tr>
+                <td>${e.date ? fmtDate(e.date) : '–'}</td>
+                <td>${escapeHtml(e.vendor || '–')}</td>
+                <td><span class="badge badge-quote">${escapeHtml(e.category || 'Sonstiges')}</span></td>
+                <td>${escapeHtml(e.description || '')}</td>
+                <td class="text-right">${fmtEUR(e.amount)}</td>
+                <td class="text-right">${fmtEUR(e.vatAmount || 0)}</td>
+                <td class="text-right">
+                  ${e.fileData ? `<button class="btn btn-sm btn-secondary" onclick="viewReceipt('${e.id}')">📎</button>` : ''}
+                  <button class="btn btn-sm btn-secondary" onclick="openExpenseForm('${e.id}')">Bearb.</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `}
+  `;
+}
+
+function setupUpload() {
+  const zone = document.getElementById('upload-zone');
+  const input = document.getElementById('receipt-input');
+  if (!zone || !input) return;
+
+  zone.addEventListener('click', () => input.click());
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.style.borderColor = 'var(--accent)'; });
+  zone.addEventListener('dragleave', () => { zone.style.borderColor = ''; });
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.style.borderColor = '';
+    if (e.dataTransfer.files[0]) handleReceiptUpload(e.dataTransfer.files[0]);
+  });
+  input.addEventListener('change', (e) => {
+    if (e.target.files[0]) handleReceiptUpload(e.target.files[0]);
+  });
+}
+
+async function handleReceiptUpload(file) {
+  const progress = document.getElementById('ocr-progress');
+  const bar = document.getElementById('ocr-bar');
+  const status = document.getElementById('ocr-status');
+  progress.style.display = 'block';
+  status.textContent = 'Datei wird gelesen...';
+
+  // Convert to data URL for storage
+  const fileData = await new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.readAsDataURL(file);
+  });
+
+  let extractedText = '';
+  if (file.type.startsWith('image/')) {
+    status.textContent = 'OCR läuft (kann 10-30 Sek. dauern)...';
+    try {
+      const { data } = await Tesseract.recognize(file, 'deu+eng', {
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            bar.style.width = (m.progress * 100) + '%';
+          }
+        }
+      });
+      extractedText = data.text;
+    } catch (err) {
+      status.textContent = 'OCR-Fehler – manuelle Eingabe nötig';
+      console.error(err);
+    }
+  } else {
+    status.textContent = 'PDF-OCR ist begrenzt – manuelle Eingabe empfohlen';
+  }
+
+  // Parse extracted text
+  const parsed = parseReceiptText(extractedText);
+  progress.style.display = 'none';
+
+  // Open form prefilled
+  openExpenseForm(null, { ...parsed, fileData, fileName: file.name, ocrText: extractedText });
+}
+
+function parseReceiptText(text) {
+  const result = { vendor: '', date: '', amount: 0, vatAmount: 0, vatRate: 19, description: '', category: 'Sonstiges' };
+  if (!text) return result;
+
+  // Date – DD.MM.YYYY or DD.MM.YY
+  const dateMatch = text.match(/(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})/);
+  if (dateMatch) {
+    let [_, d, m, y] = dateMatch;
+    if (y.length === 2) y = '20' + y;
+    result.date = `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+  }
+
+  // Amount – look for largest € amount near "Summe", "Total", "Gesamt", "Betrag"
+  const amountPattern = /(\d+[.,]\d{2})\s*€?/g;
+  const amounts = [];
+  let m;
+  while ((m = amountPattern.exec(text)) !== null) {
+    amounts.push(parseFloat(m[1].replace(',', '.')));
+  }
+  // Try to find total near keywords
+  const totalKeywords = /(?:summe|total|gesamt|brutto|zu zahlen|zahlbetrag)[\s:]*(\d+[.,]\d{2})/i;
+  const totalMatch = text.match(totalKeywords);
+  if (totalMatch) {
+    result.amount = parseFloat(totalMatch[1].replace(',', '.'));
+  } else if (amounts.length > 0) {
+    result.amount = Math.max(...amounts);
+  }
+
+  // VAT
+  const vatMatch = text.match(/(?:mwst|ust|umsatzsteuer|steuer)[\s.\d%]*[\s:]*(\d+[.,]\d{2})/i);
+  if (vatMatch) result.vatAmount = parseFloat(vatMatch[1].replace(',', '.'));
+
+  const vatRateMatch = text.match(/(\d{1,2})\s*%/);
+  if (vatRateMatch) result.vatRate = parseInt(vatRateMatch[1]);
+
+  // Vendor – first non-empty line
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
+  if (lines.length > 0) result.vendor = lines[0].substring(0, 50);
+
+  return result;
+}
+
+function openExpenseForm(id = null, prefill = null) {
+  const expense = id ? db.expenses().find(e => e.id === id) : null;
+  const data = expense || prefill || { date: todayISO(), vendor: '', amount: 0, vatAmount: 0, vatRate: 19, description: '', category: 'Sonstiges' };
+
+  openModal(`
+    <div class="modal-title">${expense ? 'Beleg bearbeiten' : 'Beleg erfassen'}</div>
+    ${prefill?.ocrText ? `<div class="alert alert-info">✨ Daten wurden per OCR vorausgefüllt – bitte prüfen und ggf. korrigieren.</div>` : ''}
+    <form id="expense-form" onsubmit="event.preventDefault(); saveExpense('${id || ''}');">
+      <div class="grid grid-2">
+        <div class="form-row">
+          <label class="label">Belegdatum *</label>
+          <input class="input" type="date" name="date" value="${data.date || todayISO()}" required>
+        </div>
+        <div class="form-row">
+          <label class="label">Kategorie</label>
+          <select class="select" name="category">
+            ${['Büromaterial','Software/IT','Reisekosten','Bewirtung','Telekommunikation','Werbung','Fortbildung','Wareneinkauf','Fremdleistungen','Miete/Nebenkosten','Sonstiges'].map(c => `<option ${data.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="label">Lieferant / Geschäft *</label>
+        <input class="input" name="vendor" value="${escapeHtml(data.vendor || '')}" required>
+      </div>
+      <div class="form-row">
+        <label class="label">Beschreibung</label>
+        <input class="input" name="description" value="${escapeHtml(data.description || '')}">
+      </div>
+      <div class="grid grid-3">
+        <div class="form-row">
+          <label class="label">Bruttobetrag (€) *</label>
+          <input class="input" type="number" step="0.01" name="amount" value="${data.amount || 0}" required>
+        </div>
+        <div class="form-row">
+          <label class="label">USt.-Satz (%)</label>
+          <input class="input" type="number" name="vatRate" value="${data.vatRate || 19}">
+        </div>
+        <div class="form-row">
+          <label class="label">USt.-Betrag (€)</label>
+          <input class="input" type="number" step="0.01" name="vatAmount" value="${data.vatAmount || 0}">
+        </div>
+      </div>
+      ${data.fileData ? `<div class="alert alert-info">📎 Beleg-Datei ist angehängt: ${escapeHtml(data.fileName || 'Beleg')}</div>` : ''}
+      <input type="hidden" name="fileData" value="${data.fileData || ''}">
+      <input type="hidden" name="fileName" value="${data.fileName || ''}">
+      <input type="hidden" name="ocrText" value="${escapeHtml(data.ocrText || '')}">
+      <div class="flex gap-2" style="justify-content: flex-end; margin-top: 20px;">
+        ${expense ? `<button type="button" class="btn btn-danger" onclick="deleteExpense('${id}')">Löschen</button>` : ''}
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
+        <button type="submit" class="btn">Speichern</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveExpense(id) {
+  const form = document.getElementById('expense-form');
+  const data = Object.fromEntries(new FormData(form));
+  data.amount = parseFloat(data.amount) || 0;
+  data.vatAmount = parseFloat(data.vatAmount) || 0;
+  data.vatRate = parseInt(data.vatRate) || 0;
+
+  const existing = id ? db.expenses().find(e => e.id === id) : null;
+  const expense = existing
+    ? { ...existing, ...data }
+    : { id: uid(), ...data, createdAt: todayISO() };
+  await db.upsertExpense(expense);
+  closeModal();
+  render();
+}
+
+async function deleteExpense(id) {
+  if (!confirm('Wirklich löschen?')) return;
+  await db.deleteExpense(id);
+  closeModal();
+  render();
+}
+
+function viewReceipt(id) {
+  const exp = db.expenses().find(e => e.id === id);
+  if (!exp?.fileData) return;
+  const w = window.open('', '_blank');
+  w.document.write(`<html><head><title>Beleg: ${exp.vendor}</title></head><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${exp.fileData}" style="max-width:100%;max-height:100vh;"></body></html>`);
+}
+
+// ============ JOBS / EMPLOYEES / HOURS ============
+function renderJobs() {
+  const jobs = db.jobs();
+  return `
+    <div class="flex-between mb-4">
+      <div>
+        <h1 class="page-title">Aufträge</h1>
+        <p class="page-sub">${jobs.length} Auftrag${jobs.length === 1 ? '' : 's'}bereich${jobs.length === 1 ? '' : 'e'} · z.B. Reinigung, Gartenbau, Logistik</p>
+      </div>
+      <button class="btn" onclick="openJobForm()">+ Neuer Auftragsbereich</button>
+    </div>
+
+    ${jobs.length === 0 ? `
+      <div class="card">
+        <div class="empty-state">
+          <div class="empty-state-title">Noch keine Auftragsbereiche</div>
+          <p class="text-dim mb-3">Lege einen Auftragsbereich an (z.B. „Reinigung") und ordne ihm Mitarbeiter und Arbeitsstunden zu.</p>
+          <button class="btn" onclick="openJobForm()">+ Ersten Auftragsbereich anlegen</button>
+        </div>
+      </div>
+    ` : `
+      <div class="grid grid-3">
+        ${jobs.map(j => {
+          const employees = db.employees().filter(e => e.jobId === j.id);
+          const hours = db.hours().filter(h => h.jobId === j.id);
+          const totalHours = hours.reduce((s, h) => s + (h.hours || 0), 0);
+          const myEarnings = hours.reduce((s, h) => {
+            const emp = employees.find(e => e.id === h.employeeId);
+            return s + (h.hours || 0) * (effectiveMyRate(h, emp) - effectiveWage(h, emp));
+          }, 0);
+          return `
+            <div class="card" style="cursor: pointer;" onclick="navigate('job-detail', '${j.id}')">
+              <div style="font-size: 32px; margin-bottom: 8px;">${escapeHtml(j.icon || '📁')}</div>
+              <div class="card-title" style="margin-bottom: 4px;">${escapeHtml(j.name)}</div>
+              <div class="text-dim mb-3" style="font-size: 12px;">${escapeHtml(j.description || '')}</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px;">
+                <div>
+                  <div class="text-dim">Mitarbeiter</div>
+                  <div style="font-size: 16px; font-weight: 600;">${employees.length}</div>
+                </div>
+                <div>
+                  <div class="text-dim">Stunden gesamt</div>
+                  <div style="font-size: 16px; font-weight: 600;">${totalHours.toFixed(1)}h</div>
+                </div>
+                <div style="grid-column: 1/3; padding-top: 8px; border-top: 1px solid var(--border);">
+                  <div class="text-dim">Mein Verdienst (Marge)</div>
+                  <div style="font-size: 18px; font-weight: 700; color: var(--success);">${fmtEUR(myEarnings)}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `}
+  `;
+}
+
+function openJobForm(id = null) {
+  const job = id ? db.jobs().find(j => j.id === id) : null;
+  const isEdit = !!job;
+  openModal(`
+    <div class="modal-title">${isEdit ? 'Auftragsbereich bearbeiten' : 'Neuen Auftragsbereich anlegen'}</div>
+    <form id="job-form" onsubmit="event.preventDefault(); saveJob('${id || ''}');">
+      <div class="grid grid-2">
+        <div class="form-row">
+          <label class="label">Icon (Emoji)</label>
+          <input class="input" name="icon" value="${escapeHtml(job?.icon || '🧹')}" placeholder="🧹">
+        </div>
+        <div class="form-row">
+          <label class="label">Name *</label>
+          <input class="input" name="name" value="${escapeHtml(job?.name || '')}" placeholder="z.B. Reinigung" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="label">Beschreibung (optional)</label>
+        <input class="input" name="description" value="${escapeHtml(job?.description || '')}" placeholder="z.B. Gebäudereinigung Kunde XYZ">
+      </div>
+      <div class="flex gap-2" style="justify-content: flex-end; margin-top: 20px;">
+        ${isEdit ? `<button type="button" class="btn btn-danger" onclick="deleteJob('${id}')">Löschen</button>` : ''}
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
+        <button type="submit" class="btn">${isEdit ? 'Speichern' : 'Anlegen'}</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveJob(id) {
+  const data = Object.fromEntries(new FormData(document.getElementById('job-form')));
+  const existing = id ? db.jobs().find(j => j.id === id) : null;
+  const job = existing
+    ? { ...existing, ...data }
+    : { id: uid(), ...data, createdAt: todayISO() };
+  await db.upsertJob(job);
+  closeModal();
+  render();
+  renderJobsSubnav();
+}
+
+async function deleteJob(id) {
+  const empCount = db.employees().filter(e => e.jobId === id).length;
+  const hourCount = db.hours().filter(h => h.jobId === id).length;
+  if (!confirm(`Auftragsbereich löschen? ${empCount} Mitarbeiter und ${hourCount} Stundeneinträge werden ebenfalls gelöscht.`)) return;
+  await db.deleteJob(id);
+  closeModal();
+  if (currentJobId === id) navigate('jobs');
+  else { render(); renderJobsSubnav(); }
+}
+
+// --- Job Detail (Stundentabelle + Mitarbeiterübersicht) ---
+let currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+let selectedEmployeeId = null;
+
+function renderJobDetail() {
+  const job = db.jobs().find(j => j.id === currentJobId);
+  if (!job) return navigate('jobs'), '';
+
+  const employees = db.employees().filter(e => e.jobId === currentJobId);
+  const allHours = db.hours().filter(h => h.jobId === currentJobId);
+  const monthHours = allHours.filter(h => h.date.startsWith(currentMonth));
+
+  // Totals for the month
+  const totalHours = monthHours.reduce((s, h) => s + (h.hours || 0), 0);
+  const totalWages = monthHours.reduce((s, h) => {
+    const emp = employees.find(e => e.id === h.employeeId);
+    return s + (h.hours || 0) * effectiveWage(h, emp);
+  }, 0);
+  const totalRevenue = monthHours.reduce((s, h) => {
+    const emp = employees.find(e => e.id === h.employeeId);
+    return s + (h.hours || 0) * effectiveMyRate(h, emp);
+  }, 0);
+  const totalProfit = totalRevenue - totalWages;
+
+  // Per-employee summary for the month
+  const employeeStats = employees.map(emp => {
+    const empHours = monthHours.filter(h => h.employeeId === emp.id);
+    const sumH = empHours.reduce((s, h) => s + (h.hours || 0), 0);
+    const sumWage = empHours.reduce((s, h) => s + (h.hours || 0) * effectiveWage(h, emp), 0);
+    const sumRevenue = empHours.reduce((s, h) => s + (h.hours || 0) * effectiveMyRate(h, emp), 0);
+    return {
+      ...emp,
+      monthHours: sumH,
+      monthWage: sumWage,
+      monthRevenue: sumRevenue,
+      monthProfit: sumRevenue - sumWage
+    };
+  });
+
+  // Generate month name
+  const [year, monthNum] = currentMonth.split('-');
+  const monthDate = new Date(parseInt(year), parseInt(monthNum) - 1, 1);
+  const monthLabel = monthDate.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+
+  // Sorted hours for the table (newest first)
+  const sortedMonthHours = [...monthHours].sort((a, b) => {
+    const cmp = b.date.localeCompare(a.date);
+    if (cmp !== 0) return cmp;
+    return (b.startTime || '').localeCompare(a.startTime || '');
+  });
+
+  return `
+    <div class="flex-between mb-3">
+      <div>
+        <h1 class="page-title">${escapeHtml(job.icon || '📁')} ${escapeHtml(job.name)}</h1>
+        <p class="page-sub">${escapeHtml(job.description || 'Auftragsbereich')}</p>
+      </div>
+      <div class="flex gap-2">
+        <button class="btn btn-secondary" onclick="openJobForm('${job.id}')">⚙️ Bearbeiten</button>
+        <button class="btn" onclick="openEmployeeForm()">+ Mitarbeiter</button>
+        <button class="btn" onclick="openHoursForm()">+ Stunden eintragen</button>
+      </div>
+    </div>
+
+    <!-- Top stats bar -->
+    <div class="grid grid-4 mb-4">
+      <div class="stat">
+        <div class="stat-label">Monat</div>
+        <div style="display: flex; gap: 4px; align-items: center; margin-top: 4px;">
+          <button class="btn btn-sm btn-secondary" onclick="changeMonth(-1)">◀</button>
+          <input type="month" class="input" value="${currentMonth}" onchange="currentMonth = this.value; render();" style="font-size: 13px; padding: 6px;">
+          <button class="btn btn-sm btn-secondary" onclick="changeMonth(1)">▶</button>
+        </div>
+        <div class="stat-meta" style="margin-top: 6px;">${monthLabel}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Gesamtstunden (alle MA)</div>
+        <div class="stat-value">${totalHours.toFixed(1)}h</div>
+        <div class="stat-meta">${employees.length} Mitarbeiter aktiv</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Lohnkosten gesamt</div>
+        <div class="stat-value text-danger">${fmtEUR(totalWages)}</div>
+        <div class="stat-meta">Was ich zahle</div>
+      </div>
+      <div class="stat" style="border: 2px solid var(--accent);">
+        <div class="stat-label">MEIN VERDIENST</div>
+        <div class="stat-value text-success">${fmtEUR(totalProfit)}</div>
+        <div class="stat-meta">Marge: ${fmtEUR(totalRevenue)} − ${fmtEUR(totalWages)}</div>
+      </div>
+    </div>
+
+    <!-- Main content: hours table left, employees overview right -->
+    <div style="display: grid; grid-template-columns: 1fr 380px; gap: 16px;">
+
+      <!-- LEFT: Hours table -->
+      <div class="card" style="padding: 0;">
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+          <div class="card-title" style="margin: 0;">Stundentabelle – ${monthLabel}</div>
+          <div class="text-dim" style="font-size: 12px;">${monthHours.length} Einträge</div>
+        </div>
+        ${monthHours.length === 0 ? `
+          <div class="empty-state">
+            <div class="empty-state-title">Keine Stunden in ${monthLabel}</div>
+            <p class="text-dim mb-3">${employees.length === 0 ? 'Lege erst einen Mitarbeiter an, dann kannst du Stunden eintragen.' : 'Klicke oben auf „+ Stunden eintragen".'}</p>
+          </div>
+        ` : `
+          <table>
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Mitarbeiter</th>
+                <th>Start</th>
+                <th>Ende</th>
+                <th class="text-right">Stunden</th>
+                <th class="text-right">Lohn</th>
+                <th class="text-right">Mein Anteil</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${sortedMonthHours.map(h => {
+                const emp = employees.find(e => e.id === h.employeeId);
+                const wage = (h.hours || 0) * effectiveWage(h, emp);
+                const profit = (h.hours || 0) * (effectiveMyRate(h, emp) - effectiveWage(h, emp));
+                return `
+                  <tr ${selectedEmployeeId === h.employeeId ? 'style="background: var(--bg-soft);"' : ''}>
+                    <td>${fmtDate(h.date)}</td>
+                    <td><strong>${escapeHtml(emp?.name || '— gelöscht —')}</strong></td>
+                    <td>${escapeHtml(h.startTime || '–')}</td>
+                    <td>${escapeHtml(h.endTime || '–')}</td>
+                    <td class="text-right"><strong>${(h.hours || 0).toFixed(2)}h</strong></td>
+                    <td class="text-right text-danger">${fmtEUR(wage)}</td>
+                    <td class="text-right text-success">${fmtEUR(profit)}</td>
+                    <td class="text-right"><button class="btn btn-sm btn-secondary" onclick="openHoursForm('${h.id}')">✎</button></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+            <tfoot>
+              <tr style="background: var(--bg-soft); font-weight: 700;">
+                <td colspan="4" style="text-align: right;">SUMMEN ${monthLabel}:</td>
+                <td class="text-right">${totalHours.toFixed(2)}h</td>
+                <td class="text-right text-danger">${fmtEUR(totalWages)}</td>
+                <td class="text-right text-success">${fmtEUR(totalProfit)}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        `}
+      </div>
+
+      <!-- RIGHT: Employees overview -->
+      <div>
+        <div class="card">
+          <div class="card-title">👥 Mitarbeiter (${employees.length})</div>
+          ${employees.length === 0 ? `
+            <p class="text-dim" style="font-size: 13px; margin-bottom: 10px;">Noch keine Mitarbeiter angelegt.</p>
+            <button class="btn btn-sm" style="width: 100%;" onclick="openEmployeeForm()">+ Ersten Mitarbeiter anlegen</button>
+          ` : employeeStats.map(emp => `
+            <div style="padding: 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; ${selectedEmployeeId === emp.id ? 'border-color: var(--accent); background: var(--bg-soft);' : ''}" onclick="selectedEmployeeId = selectedEmployeeId === '${emp.id}' ? null : '${emp.id}'; render();" style="cursor: pointer;">
+              <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                <div>
+                  <div style="font-weight: 600; font-size: 14px;">${escapeHtml(emp.name)}</div>
+                  <div class="text-dim" style="font-size: 11px;">Lohn ${fmtEUR(emp.wage)}/h · Satz ${fmtEUR(emp.myRate)}/h</div>
+                </div>
+                <button class="btn btn-sm btn-secondary" onclick="event.stopPropagation(); openEmployeeForm('${emp.id}');">✎</button>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; font-size: 11px;">
+                <div>
+                  <div class="text-dim">Stunden</div>
+                  <div style="font-weight: 700; font-size: 14px;">${emp.monthHours.toFixed(1)}h</div>
+                </div>
+                <div>
+                  <div class="text-dim">Sein Lohn</div>
+                  <div style="font-weight: 700; font-size: 13px; color: var(--danger);">${fmtEUR(emp.monthWage)}</div>
+                </div>
+                <div>
+                  <div class="text-dim">Mein Anteil</div>
+                  <div style="font-weight: 700; font-size: 13px; color: var(--success);">${fmtEUR(emp.monthProfit)}</div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        ${employees.length > 0 ? `
+          <div class="card">
+            <div class="card-title">📊 Monatsübersicht</div>
+            <div class="totals">
+              <div class="totals-row"><span>Gesamtstunden</span><span><strong>${totalHours.toFixed(2)}h</strong></span></div>
+              <div class="totals-row"><span>Brutto-Umsatz</span><span>${fmtEUR(totalRevenue)}</span></div>
+              <div class="totals-row text-danger"><span>− Lohnkosten</span><span>${fmtEUR(totalWages)}</span></div>
+              <div class="totals-row total text-success"><span>= Mein Verdienst</span><span>${fmtEUR(totalProfit)}</span></div>
+            </div>
+            <button class="btn btn-secondary btn-sm" style="width: 100%; margin-top: 12px;" onclick="exportMonthCSV()">📥 Monat als CSV exportieren</button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function changeMonth(delta) {
+  const [y, m] = currentMonth.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  currentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  render();
+}
+
+// --- Employee form ---
+function openEmployeeForm(id = null) {
+  const emp = id ? db.employees().find(e => e.id === id) : null;
+  const isEdit = !!emp;
+  openModal(`
+    <div class="modal-title">${isEdit ? 'Mitarbeiter bearbeiten' : 'Neuen Mitarbeiter anlegen'}</div>
+    <form id="employee-form" onsubmit="event.preventDefault(); saveEmployee('${id || ''}');">
+      <div class="form-row">
+        <label class="label">Name *</label>
+        <input class="input" name="name" value="${escapeHtml(emp?.name || '')}" placeholder="z.B. Max Mustermann" required>
+      </div>
+      <div class="grid grid-2">
+        <div class="form-row">
+          <label class="label">Stundenlohn (€/h) *</label>
+          <input class="input" type="number" step="0.01" name="wage" value="${emp?.wage || 12}" required>
+          <div class="text-dim" style="font-size: 11px; margin-top: 4px;">Was DU dem Mitarbeiter zahlst</div>
+        </div>
+        <div class="form-row">
+          <label class="label">Mein Stundensatz (€/h) *</label>
+          <input class="input" type="number" step="0.01" name="myRate" value="${emp?.myRate || 13}" required>
+          <div class="text-dim" style="font-size: 11px; margin-top: 4px;">Was DU pro seiner Stunde verdienst</div>
+        </div>
+      </div>
+      <div class="alert alert-info">💡 Beispiel: Lohn 12€, Satz 13€ → Marge 1€/h pro Stunde, die er arbeitet.</div>
+      <div class="form-row">
+        <label class="label">Notizen (optional)</label>
+        <textarea class="textarea" name="notes" rows="2">${escapeHtml(emp?.notes || '')}</textarea>
+      </div>
+      <div class="flex gap-2" style="justify-content: flex-end; margin-top: 20px;">
+        ${isEdit ? `<button type="button" class="btn btn-danger" onclick="deleteEmployee('${id}')">Löschen</button>` : ''}
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
+        <button type="submit" class="btn">${isEdit ? 'Speichern' : 'Anlegen'}</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveEmployeeOLD_REMOVED() {} // removed
+
+async function saveEmployee(id) {
+  const data = Object.fromEntries(new FormData(document.getElementById('employee-form')));
+  data.wage = parseFloat(data.wage) || 0;
+  data.myRate = parseFloat(data.myRate) || 0;
+  data.jobId = currentJobId;
+  const existing = id ? db.employees().find(e => e.id === id) : null;
+  const employee = existing
+    ? { ...existing, ...data }
+    : { id: uid(), ...data, createdAt: todayISO() };
+  await db.upsertEmployee(employee);
+  closeModal();
+  render();
+}
+
+async function deleteEmployee(id) {
+  const hourCount = db.hours().filter(h => h.employeeId === id).length;
+  if (!confirm(`Mitarbeiter wirklich löschen? ${hourCount} Stundeneinträge werden ebenfalls gelöscht.`)) return;
+  await db.deleteEmployee(id);
+  closeModal();
+  render();
+}
+
+// --- Hours form ---
+function calcHours(start, end) {
+  if (!start || !end) return 0;
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  let mins = (eh * 60 + em) - (sh * 60 + sm);
+  if (mins < 0) mins += 24 * 60; // overnight
+  return mins / 60;
+}
+
+function openHoursForm(id = null) {
+  const employees = db.employees().filter(e => e.jobId === currentJobId);
+  if (employees.length === 0) {
+    alert('Bitte lege zuerst einen Mitarbeiter für diesen Auftragsbereich an.');
+    openEmployeeForm();
+    return;
+  }
+  const entry = id ? db.hours().find(h => h.id === id) : null;
+  const isEdit = !!entry;
+  const data = entry || { date: todayISO(), employeeId: employees[0].id, startTime: '08:00', endTime: '10:00', customWage: null, customMyRate: null };
+
+  openModal(`
+    <div class="modal-title">${isEdit ? 'Stundeneintrag bearbeiten' : 'Stunden eintragen'}</div>
+    <form id="hours-form" onsubmit="event.preventDefault(); saveHours('${id || ''}');">
+      <div class="grid grid-2">
+        <div class="form-row">
+          <label class="label">Datum *</label>
+          <input class="input" type="date" name="date" value="${data.date}" required>
+        </div>
+        <div class="form-row">
+          <label class="label">Mitarbeiter *</label>
+          <select class="select" name="employeeId" required>
+            ${employees.map(e => `<option value="${e.id}" ${e.id === data.employeeId ? 'selected' : ''}>${escapeHtml(e.name)} (${fmtEUR(e.wage)}/h → ${fmtEUR(e.myRate)}/h)</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-3">
+        <div class="form-row">
+          <label class="label">Start *</label>
+          <input class="input" type="time" name="startTime" value="${data.startTime}" required onchange="updateHoursPreview()">
+        </div>
+        <div class="form-row">
+          <label class="label">Ende *</label>
+          <input class="input" type="time" name="endTime" value="${data.endTime}" required onchange="updateHoursPreview()">
+        </div>
+        <div class="form-row">
+          <label class="label">Stunden</label>
+          <input class="input" type="text" id="hours-preview" readonly value="${calcHours(data.startTime, data.endTime).toFixed(2)}h">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="label">Notiz (optional)</label>
+        <input class="input" name="note" value="${escapeHtml(data.note || '')}" placeholder="z.B. Objekt Hauptstraße">
+      </div>
+
+      <details ${data.customWage || data.customMyRate ? 'open' : ''} style="background: var(--bg-soft); padding: 12px; border-radius: 6px; margin-top: 12px;">
+        <summary style="cursor: pointer; font-size: 13px; font-weight: 600;">⚙️ Lohn/Satz für diesen Tag anpassen (optional)</summary>
+        <div style="margin-top: 12px;">
+          <div class="alert alert-info">Lass die Felder leer, um die Standardwerte des Mitarbeiters zu nutzen. Trage Werte ein, wenn du an diesem Tag einen abweichenden Lohn oder Verdienst hast (z.B. Wochenendzuschlag).</div>
+          <div class="grid grid-2">
+            <div class="form-row">
+              <label class="label">Lohn diesmal (€/h)</label>
+              <input class="input" type="number" step="0.01" name="customWage" value="${data.customWage ?? ''}" placeholder="leer = Standard">
+            </div>
+            <div class="form-row">
+              <label class="label">Mein Satz diesmal (€/h)</label>
+              <input class="input" type="number" step="0.01" name="customMyRate" value="${data.customMyRate ?? ''}" placeholder="leer = Standard">
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="flex gap-2" style="justify-content: flex-end; margin-top: 20px;">
+        ${isEdit ? `<button type="button" class="btn btn-danger" onclick="deleteHours('${id}')">Löschen</button>` : ''}
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
+        <button type="submit" class="btn">${isEdit ? 'Speichern' : 'Eintragen'}</button>
+      </div>
+    </form>
+  `);
+}
+
+function updateHoursPreview() {
+  const start = document.querySelector('[name="startTime"]').value;
+  const end = document.querySelector('[name="endTime"]').value;
+  document.getElementById('hours-preview').value = calcHours(start, end).toFixed(2) + 'h';
+}
+
+async function saveHours(id) {
+  const data = Object.fromEntries(new FormData(document.getElementById('hours-form')));
+  data.hours = calcHours(data.startTime, data.endTime);
+  data.jobId = currentJobId;
+  data.customWage = data.customWage ? parseFloat(data.customWage) : null;
+  data.customMyRate = data.customMyRate ? parseFloat(data.customMyRate) : null;
+  const existing = id ? db.hours().find(h => h.id === id) : null;
+  const entry = existing
+    ? { ...existing, ...data }
+    : { id: uid(), ...data, createdAt: todayISO() };
+  await db.upsertHours(entry);
+  closeModal();
+  render();
+}
+
+async function deleteHours(id) {
+  if (!confirm('Stundeneintrag wirklich löschen?')) return;
+  await db.deleteHours(id);
+  closeModal();
+  render();
+}
+
+function exportMonthCSV() {
+  const job = db.jobs().find(j => j.id === currentJobId);
+  const employees = db.employees().filter(e => e.jobId === currentJobId);
+  const monthHours = db.hours().filter(h => h.jobId === currentJobId && h.date.startsWith(currentMonth));
+
+  const rows = [['Datum', 'Mitarbeiter', 'Start', 'Ende', 'Stunden', 'Stundenlohn', 'Lohn gesamt', 'Mein Stundensatz', 'Mein Anteil']];
+  monthHours.sort((a,b) => a.date.localeCompare(b.date)).forEach(h => {
+    const emp = employees.find(e => e.id === h.employeeId);
+    rows.push([
+      h.date,
+      emp?.name || '—',
+      h.startTime || '',
+      h.endTime || '',
+      (h.hours || 0).toFixed(2),
+      effectiveWage(h, emp).toFixed(2),
+      ((h.hours || 0) * effectiveWage(h, emp)).toFixed(2),
+      effectiveMyRate(h, emp).toFixed(2),
+      ((h.hours || 0) * (effectiveMyRate(h, emp) - effectiveWage(h, emp))).toFixed(2)
+    ]);
+  });
+
+  const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${job.name}_${currentMonth}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ============ SETTINGS ============
+function renderSettings() {
+  const s = db.settings();
+  return `
+    <h1 class="page-title">Einstellungen</h1>
+    <p class="page-sub">Deine Firmendaten und Vorgaben</p>
+
+    <form id="settings-form" onsubmit="event.preventDefault(); saveSettings();">
+      <div class="card">
+        <div class="card-title">Firmendaten (für Rechnungsabsender)</div>
+        <div class="grid grid-2">
+          <div class="form-row">
+            <label class="label">Firmen-/Markenname</label>
+            <input class="input" name="companyName" value="${escapeHtml(s.companyName)}">
+          </div>
+          <div class="form-row">
+            <label class="label">Tagline</label>
+            <input class="input" name="tagline" value="${escapeHtml(s.tagline)}">
+          </div>
+          <div class="form-row">
+            <label class="label">Inhaber (vollständiger Name)</label>
+            <input class="input" name="ownerName" value="${escapeHtml(s.ownerName)}">
+          </div>
+          <div class="form-row">
+            <label class="label">E-Mail</label>
+            <input class="input" name="email" value="${escapeHtml(s.email)}">
+          </div>
+          <div class="form-row">
+            <label class="label">Straße & Hausnummer</label>
+            <input class="input" name="street" value="${escapeHtml(s.street)}">
+          </div>
+          <div class="form-row">
+            <label class="label">Telefon</label>
+            <input class="input" name="phone" value="${escapeHtml(s.phone)}">
+          </div>
+          <div class="form-row">
+            <label class="label">PLZ</label>
+            <input class="input" name="zip" value="${escapeHtml(s.zip)}">
+          </div>
+          <div class="form-row">
+            <label class="label">Ort</label>
+            <input class="input" name="city" value="${escapeHtml(s.city)}">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Steuer-Daten (Pflicht für Rechnungen!)</div>
+        <div class="alert alert-warning">⚠️ Trage hier deine <strong>Steuernummer</strong> ein – sie ist eine Pflichtangabe auf jeder Rechnung (§ 14 UStG). Ohne sie sind deine Rechnungen rechtlich angreifbar.</div>
+        <div class="grid grid-2">
+          <div class="form-row">
+            <label class="label">Steuernummer</label>
+            <input class="input" name="taxNumber" value="${escapeHtml(s.taxNumber)}" placeholder="z.B. 21/123/45678">
+          </div>
+          <div class="form-row">
+            <label class="label">USt-IdNr. (falls vorhanden)</label>
+            <input class="input" name="vatId" value="${escapeHtml(s.vatId)}" placeholder="DE123456789">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Bankverbindung</div>
+        <div class="grid grid-3">
+          <div class="form-row">
+            <label class="label">IBAN</label>
+            <input class="input" name="iban" value="${escapeHtml(s.iban)}">
+          </div>
+          <div class="form-row">
+            <label class="label">BIC</label>
+            <input class="input" name="bic" value="${escapeHtml(s.bic)}">
+          </div>
+          <div class="form-row">
+            <label class="label">Bank</label>
+            <input class="input" name="bank" value="${escapeHtml(s.bank)}">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Rechnungseinstellungen</div>
+        <div class="grid grid-3">
+          <div class="form-row">
+            <label class="label">Standard-Steuermodus</label>
+            <select class="select" name="defaultMode">
+              <option value="kleinunternehmer" ${s.defaultMode === 'kleinunternehmer' ? 'selected' : ''}>Kleinunternehmer (§19 UStG)</option>
+              <option value="regelbesteuert" ${s.defaultMode === 'regelbesteuert' ? 'selected' : ''}>Regelbesteuert (mit USt.)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label class="label">USt.-Satz (%)</label>
+            <input class="input" type="number" name="vatRate" value="${s.vatRate}">
+          </div>
+          <div class="form-row">
+            <label class="label">Zahlungsfrist (Tage)</label>
+            <input class="input" type="number" name="paymentDays" value="${s.paymentDays}">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-2" style="justify-content: flex-end;">
+        <button type="submit" class="btn">Einstellungen speichern</button>
+      </div>
+    </form>
+
+    <div class="card">
+      <div class="card-title">Daten-Backup (sehr wichtig!)</div>
+      <p class="text-dim mb-3" style="font-size: 13px;">Alle Daten liegen lokal in deinem Browser. Erstelle <strong>regelmäßig Backups</strong>, sonst verlierst du im Worst Case alles.</p>
+      <div class="flex gap-2">
+        <button class="btn" onclick="exportData()">📥 Alle Daten exportieren (JSON)</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('import-file').click();">📤 Daten importieren</button>
+        <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importData(event)">
+        <button class="btn btn-danger" onclick="resetAll()">🗑️ Alle Daten löschen</button>
+      </div>
+    </div>
+
+    <div class="legal-notice">
+      <strong>Rechtlicher Hinweis:</strong> Diese App hilft dir bei der täglichen Arbeit, ist aber <strong>kein zertifiziertes GoBD-System</strong>. Für die steuerliche Aufbewahrungspflicht (10 Jahre) sichere alle PDF-Rechnungen zusätzlich extern (Cloud + lokal). Bei steuerlichen Fragen wende dich an einen Steuerberater. Die Pflichtangaben nach § 14 UStG (Name, Anschrift, Steuernummer, fortlaufende Rechnungsnummer, Datum, Leistungsbeschreibung, Netto/Steuer/Brutto) sind bei korrekter Konfiguration enthalten.
+    </div>
+  `;
+}
+
+async function saveSettings() {
+  const data = Object.fromEntries(new FormData(document.getElementById('settings-form')));
+  data.vatRate = parseInt(data.vatRate) || 19;
+  data.paymentDays = parseInt(data.paymentDays) || 14;
+  await db.saveSettings(data);
+  alert('✓ Einstellungen gespeichert');
+  render();
+}
+
+function exportData() {
+  const data = {
+    customers: db.customers(),
+    invoices: db.invoices(),
+    expenses: db.expenses(),
+    jobs: db.jobs(),
+    employees: db.employees(),
+    hours: db.hours(),
+    settings: db.settings(),
+    counter: cache.counter,
+    exportedAt: new Date().toISOString(),
+    version: '2.0-cloud'
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `peakhyp_backup_${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!confirm('Achtung: Bestehende Cloud-Daten werden überschrieben. Fortfahren?')) return;
+  const r = new FileReader();
+  r.onload = async (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      showLoading('Importiere Daten in die Cloud...');
+      // Wipe first
+      await Promise.all([
+        supa.from('hours').delete().eq('user_id', currentUser.id),
+        supa.from('employees').delete().eq('user_id', currentUser.id),
+        supa.from('jobs').delete().eq('user_id', currentUser.id),
+        supa.from('expenses').delete().eq('user_id', currentUser.id),
+        supa.from('invoices').delete().eq('user_id', currentUser.id),
+        supa.from('customers').delete().eq('user_id', currentUser.id)
+      ]);
+      // Now upload
+      if (data.customers?.length) await supa.from('customers').insert(data.customers.map(customerToRow));
+      if (data.invoices?.length) await supa.from('invoices').insert(data.invoices.map(i => ({ id: i.id, user_id: currentUser.id, data: i, type: i.type, number: i.number, date: i.date, customer_id: i.customerId, status: i.status, gross: i.gross || i.net })));
+      if (data.expenses?.length) await supa.from('expenses').insert(data.expenses.map(ex => ({ id: ex.id, user_id: currentUser.id, data: ex, date: ex.date, amount: ex.amount })));
+      if (data.jobs?.length) await supa.from('jobs').insert(data.jobs.map(jobToRow));
+      if (data.employees?.length) await supa.from('employees').insert(data.employees.map(employeeToRow));
+      if (data.hours?.length) await supa.from('hours').insert(data.hours.map(hourToRow));
+      if (data.settings) await supa.from('settings').upsert({ user_id: currentUser.id, data: data.settings, updated_at: new Date().toISOString() });
+      if (data.counter) await supa.from('counters').upsert({ user_id: currentUser.id, data: data.counter, updated_at: new Date().toISOString() });
+      await loadAllFromCloud();
+      hideLoading();
+      alert('✓ Daten erfolgreich importiert');
+      render();
+    } catch (err) {
+      hideLoading();
+      alert('Fehler beim Import: ' + err.message);
+    }
+  };
+  r.readAsText(file);
+}
+
+async function resetAll() {
+  if (!confirm('⚠️ ALLE Daten werden unwiderruflich aus der Cloud gelöscht. Wirklich fortfahren?')) return;
+  if (!confirm('Letzte Warnung: Hast du ein Backup erstellt? Klick OK nur wenn ja.')) return;
+  showLoading('Lösche alle Daten...');
+  try {
+    await Promise.all([
+      supa.from('hours').delete().eq('user_id', currentUser.id),
+      supa.from('employees').delete().eq('user_id', currentUser.id),
+      supa.from('jobs').delete().eq('user_id', currentUser.id),
+      supa.from('expenses').delete().eq('user_id', currentUser.id),
+      supa.from('invoices').delete().eq('user_id', currentUser.id),
+      supa.from('customers').delete().eq('user_id', currentUser.id),
+      supa.from('counters').delete().eq('user_id', currentUser.id),
+      supa.from('settings').delete().eq('user_id', currentUser.id)
+    ]);
+    cache.customers = []; cache.invoices = []; cache.expenses = [];
+    cache.jobs = []; cache.employees = []; cache.hours = [];
+    cache.settings = null; cache.counter = {};
+    hideLoading();
+    alert('Alle Daten gelöscht.');
+    render();
+  } catch (err) {
+    hideLoading();
+    alert('Fehler: ' + err.message);
+  }
+}
+
+// ============ MAIN RENDER ============
+function render() {
+  if (!isCloudReady) return; // do nothing until logged in & data loaded
+  const main = document.getElementById('main-content');
+  switch (currentPage) {
+    case 'dashboard': main.innerHTML = renderDashboard(); break;
+    case 'customers': main.innerHTML = renderCustomers(); break;
+    case 'invoices': main.innerHTML = renderInvoices('invoice'); break;
+    case 'quotes': main.innerHTML = renderInvoices('quote'); break;
+    case 'expenses': main.innerHTML = renderExpenses(); setupUpload(); break;
+    case 'jobs': main.innerHTML = renderJobs(); break;
+    case 'job-detail': main.innerHTML = renderJobDetail(); break;
+    case 'settings': main.innerHTML = renderSettings(); break;
+  }
+  renderJobsSubnav();
+}
+
+// Initial render disabled — handled by onLoginSuccess
+</script>
+</body>
+</html>
